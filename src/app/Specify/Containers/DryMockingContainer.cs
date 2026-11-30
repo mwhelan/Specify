@@ -47,6 +47,11 @@ namespace Specify.Containers
             return base.Get(serviceType, key);
         }
 
+        private protected override void OnRegisteredByUser(Type serviceType)
+        {
+            _autoMocked.Remove(serviceType);
+        }
+
         private void RegisterMocksIfNecessary(Type serviceType)
         {
             if (serviceType.IsInterface())

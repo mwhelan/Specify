@@ -279,6 +279,35 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
+        public void A_type_registered_by_the_user_after_being_auto_mocked_is_built_for_real_with_its_dependencies_mocked()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+
+            var mock = sut.Get<RealAfterMock>();
+            mock.GetType().ShouldNotBe(typeof(RealAfterMock));
+
+            sut.Set<RealAfterMock>();
+            var real = sut.Get<RealAfterMock>();
+
+            real.GetType().ShouldBe(typeof(RealAfterMock));
+            real.Dependency.ShouldNotBeNull();
+        }
+
+        [Test]
+        public void An_instance_set_by_the_user_after_an_auto_mock_replaces_it()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+
+            var mock = sut.Get<RealAfterMock>();
+            mock.GetType().ShouldNotBe(typeof(RealAfterMock));
+
+            var instance = new RealAfterMock();
+            sut.Set(instance);
+
+            ReferenceEquals(sut.Get<RealAfterMock>(), instance).ShouldBe(true);
+        }
+
+        [Test]
         public void Auto_mocked_dependency_appears_in_collection_for_interface_and_class_alike()
         {
             var sut = CreateSut<SubjectWithClassDependency>();

@@ -130,6 +130,20 @@ namespace Specify.Tests.Stubs
         }
     }
 
+    public class RealAfterMock
+    {
+        public IFoo Dependency { get; }
+
+        public RealAfterMock()
+        {
+        }
+
+        public RealAfterMock(IFoo dependency)
+        {
+            Dependency = dependency;
+        }
+    }
+
     public class SubjectWithSealedDependency
     {
         public SealedMockableDependency Dependency { get; }

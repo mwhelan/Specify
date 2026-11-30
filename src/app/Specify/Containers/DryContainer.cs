@@ -27,6 +27,7 @@ namespace Specify.Containers
         public void Set<T>() where T : class
         {
             Container.Register<T>(Reuse.Singleton, ifAlreadyRegistered:IfAlreadyRegistered.Replace);
+            OnRegisteredByUser(typeof(T));
         }
 
         /// <inheritdoc />
@@ -35,6 +36,7 @@ namespace Specify.Containers
             where TImplementation : class, TService
         {
             Container.Register<TService, TImplementation>(Reuse.Singleton, ifAlreadyRegistered:IfAlreadyRegistered.Replace);
+            OnRegisteredByUser(typeof(TService));
         }
 
         /// <inheritdoc />
@@ -42,6 +44,7 @@ namespace Specify.Containers
         {
             Container.RegisterDelegate(_ => valueToSet, Reuse.Singleton, ifAlreadyRegistered: IfAlreadyRegistered.Replace,
                 serviceKey:key);
+            OnRegisteredByUser(typeof(T));
             return valueToSet;
         }
 
@@ -55,6 +58,7 @@ namespace Specify.Containers
             foreach (var implementationType in implementationTypes)
             {
                 Container.Register(serviceType, implementationType, Reuse.Singleton);
+                OnRegisteredByUser(serviceType);
             }
         }
 
@@ -119,6 +123,14 @@ namespace Specify.Containers
             // This is the preferred approach as it doesn't actually resolve the item from the container
             var isResolvable = Container.Resolve<Func<object>>(requiredServiceType: type, ifUnresolved: IfUnresolved.ReturnDefault) != null;
             return isResolvable;
+        }
+
+        /// <summary>
+        /// Called after the user registers a service type, so a derived container can drop anything it tracked for that type.
+        /// </summary>
+        /// <param name="serviceType">The service type that was registered.</param>
+        private protected virtual void OnRegisteredByUser(Type serviceType)
+        {
         }
 
         /// <inheritdoc />
