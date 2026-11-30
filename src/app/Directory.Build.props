@@ -1,0 +1,40 @@
+<Project>
+
+  <!-- Inherit the repository-wide settings from the root Directory.Build.props. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Applies to the packable libraries only (everything under src/app). -->
+  <PropertyGroup>
+    <Authors>Michael Whelan</Authors>
+    <Copyright>Copyright Michael Whelan</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/mwhelan/Specify</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mwhelan/Specify</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>TDD;BDD;Testing;BDDfy</PackageTags>
+    <PackageReadmeFile>readme.md</PackageReadmeFile>
+
+    <!-- SourceLink: the .NET SDK includes the GitHub provider. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591 (missing XML comment) is suppressed until the code-style step.
+         CS1574 (unresolvable cref in IScenario.cs) is likewise suppressed until that step fixes the comment. -->
+    <NoWarn>$(NoWarn);CS1591;CS1574</NoWarn>
+
+    <EnablePackageValidation>true</EnablePackageValidation>
+
+    <!-- MinVer: version comes from git tags such as v4.0.0. -->
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+    <MinVerMinimumMajorMinor>4.0</MinVerMinimumMajorMinor>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../readme.md" Pack="true" PackagePath="\" Visible="false" />
+    <PackageReference Include="MinVer" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

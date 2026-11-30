@@ -11,7 +11,7 @@
     <PackageVersion Include="LibLog" Version="5.0.8" />
     <PackageVersion Include="Microsoft.Extensions.DependencyModel" Version="10.0.15" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="1.0.0" />
+    <PackageVersion Include="MinVer" Version="8.0.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="NLog" Version="6.2.2" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
