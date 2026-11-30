@@ -51,14 +51,12 @@ jobs:
           path: TestResults
 
       - name: Pack
-        if: matrix.os == 'ubuntu-latest'
         run: dotnet pack src/Specify.slnx -c Release --no-build -o artifacts
 
       - name: Upload packages
-        if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages
+          name: packages-${{ matrix.os }}
           path: |
             artifacts/*.nupkg
             artifacts/*.snupkg

@@ -5,7 +5,18 @@
 #   2. In the GitHub repository settings create an environment named "nuget".
 #   3. Set the repository variable NUGET_USER (Settings > Secrets and variables
 #      > Actions > Variables) to the nuget.org profile name (not the email).
+#   4. Protect who can push v* tags (a tag ruleset), and restrict the "nuget"
+#      environment to deployments from v* tags.
 # Release by pushing a tag such as v4.0.0; the tag must match the packed version.
+#
+# Before tagging a stable release: move the [Unreleased] entries in
+# CHANGELOG.md under a dated "## [x.y.z] - YYYY-MM-DD" heading and update the
+# link definitions at the bottom. Prerelease tags (with a hyphen) use the
+# [Unreleased] section as their release notes.
+#
+# If a release fails part-way: packages already on nuget.org stay there.
+# Re-running the job for the same tag is safe because of --skip-duplicate.
+# Check for an existing GitHub release for the tag before retrying.
 
 name: Release
 
@@ -47,14 +58,45 @@ jobs:
       - name: Pack
         run: dotnet pack src/Specify.slnx -c Release --no-build -o artifacts
 
-      - name: Check packed version matches the tag
+      - name: Validate packages for this tag
         run: |
-          expected="${GITHUB_REF_NAME#v}"
-          ls artifacts
-          if [ ! -f "artifacts/Specify.${expected}.nupkg" ]; then
-            echo "::error::artifacts/Specify.${expected}.nupkg not found; the packed version does not match tag ${GITHUB_REF_NAME}"
+          version="${GITHUB_REF_NAME#v}"
+          expected=(
+            "artifacts/Specify.${version}.nupkg"
+            "artifacts/Specify.${version}.snupkg"
+            "artifacts/Specify.Autofac.${version}.nupkg"
+            "artifacts/Specify.Autofac.${version}.snupkg"
+          )
+          ls -1 artifacts
+          for f in "${expected[@]}"; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Expected package file $f was not produced. The tag and the computed package version do not match, or a package is missing."
+              exit 1
+            fi
+          done
+          count=$(find artifacts -maxdepth 1 -type f | wc -l)
+          if [ "$count" -ne 4 ]; then
+            echo "::error::Expected exactly 4 files in artifacts, found $count."
             exit 1
           fi
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          case "$version" in
+            *-*) section="Unreleased" ;;
+            *) section="$version" ;;
+          esac
+          awk -v s="$section" '
+            /^\[[^]]+\]: / { exit }
+            /^## \[/ { if (on) exit; on = (index($0, "## [" s "]") == 1); next }
+            on { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no content under the heading '## [${section}]'. Add it to CHANGELOG.md before tagging ${GITHUB_REF_NAME}."
+            exit 1
+          fi
+          echo "Release notes from [${section}]: $(wc -l < release-notes.md) lines"
 
       - name: NuGet login (OIDC to temporary API key)
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
@@ -63,31 +105,28 @@ jobs:
           user: ${{ vars.NUGET_USER }}
 
       - name: Push to nuget.org
-        run: >
-          dotnet nuget push "artifacts/*.nupkg"
-          --source https://api.nuget.org/v3/index.json
-          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
-          --skip-duplicate
-
-      - name: Extract release notes from CHANGELOG.md
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
+          # dotnet nuget push also pushes the matching .snupkg that sits beside each .nupkg.
           version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '
-            /^## \[/ { if (on) exit; on = (index($0, "## [" v "]") == 1); next }
-            on { print }
-          ' CHANGELOG.md > release-notes.md
-          echo "Release notes: $(wc -l < release-notes.md) lines"
+          for package in "artifacts/Specify.${version}.nupkg" "artifacts/Specify.Autofac.${version}.nupkg"; do
+            dotnet nuget push "$package" \
+              --source https://api.nuget.org/v3/index.json \
+              --api-key "$NUGET_API_KEY" \
+              --skip-duplicate
+          done
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version="${GITHUB_REF_NAME#v}"
           flags=""
           case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
-          if [ -s release-notes.md ]; then
-            gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg artifacts/*.snupkg \
-              --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md --generate-notes $flags
-          else
-            gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg artifacts/*.snupkg \
-              --verify-tag --title "$GITHUB_REF_NAME" --generate-notes $flags
-          fi
+          gh release create "$GITHUB_REF_NAME" \
+            "artifacts/Specify.${version}.nupkg" \
+            "artifacts/Specify.${version}.snupkg" \
+            "artifacts/Specify.Autofac.${version}.nupkg" \
+            "artifacts/Specify.Autofac.${version}.snupkg" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md --generate-notes $flags
