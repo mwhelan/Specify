@@ -19,13 +19,14 @@ _Planned for release as 4.0.0._
 - Microsoft.Extensions.DependencyModel updated from 3.1.6 to 10.0.15.
 - Packages now include XML documentation, a readme, an SPDX licence expression (MIT), Source Link and symbol packages.
 - Package versions are now derived from git tags.
-- **Breaking:** with the default auto-mocking container, `The<T>()` now returns a mock for an unregistered abstract or non-sealed class, which is the same object the subject receives for a dependency of that type. Previously, asking before the subject was created built a real instance, and the subject was then given a different, mocked one. To get a real instance, register it first with `SetThe`.
+- **Breaking:** with the default auto-mocking container, `The<T>()` now returns a mock for an unregistered abstract or non-sealed class. It is the same mock the subject receives for a constructor dependency of that type. Previously, asking for a concrete class before the subject was created built a real instance while the subject was later given a separate mock, and an unregistered abstract class could not be resolved at all. To get a real instance, register it first with `SetThe`.
 
 ### Fixed
 
 - The NSubstitute adapter now selects `Substitute.For<T>` by name. It previously took the first single-type-argument method it found, which could be `Substitute.ForPartsOf<T>`.
 - Scenario titles no longer treat a `+` inside generic type arguments, or an escaped character in a type name, as a nesting separator.
-- `The<T>()` now returns the same object whether it is called before or after the subject is created.
+- An auto-mocked dependency returned by `The<T>()` is now the same object whether it is requested before or after the subject is created.
+- An unkeyed request for a type that has only keyed registrations now gets an auto-mock instead of failing to resolve.
 
 ### Removed
 

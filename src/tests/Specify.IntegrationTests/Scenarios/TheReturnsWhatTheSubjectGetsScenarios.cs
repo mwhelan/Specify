@@ -53,4 +53,24 @@ namespace Specify.IntegrationTests.Scenarios
             _result.ShouldBe("Bar");
         }
     }
+
+    public class SubstituteForConstructorClassDependency : NUnitScenarioFor<SubjectWithConstructorFoo>
+    {
+        private string _result;
+
+        public void Given_a_class_dependency_returns_a_value_before_the_subject_is_touched()
+        {
+            The<Foo>().Bar.Returns("Bar");
+        }
+
+        public void When_the_subject_reads_the_constructor_injected_class()
+        {
+            _result = SUT.ReadFooBar();
+        }
+
+        public void Then_the_stubbed_value_is_returned()
+        {
+            _result.ShouldBe("Bar");
+        }
+    }
 }

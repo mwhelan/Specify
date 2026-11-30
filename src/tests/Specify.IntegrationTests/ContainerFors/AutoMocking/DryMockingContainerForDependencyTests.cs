@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DryIoc;
 using NUnit.Framework;
 using Shouldly;
@@ -12,12 +13,21 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
     public abstract class DryMockingContainerForDependencyTests<TMockFactory>
         where TMockFactory : IMockFactory
     {
-        private static ContainerFor<T> CreateSut<T>() where T : class
+        private static DryMockingContainer CreateMockingContainer()
         {
             var mockFactoryInstance = typeof(TMockFactory).Create<IMockFactory>();
             var container = new DryContainerFactory().Create(mockFactoryInstance);
-            var mockingContainer = container.Resolve<IContainer>() as DryMockingContainer;
-            return new ContainerFor<T>(mockingContainer);
+            return container.Resolve<IContainer>() as DryMockingContainer;
+        }
+
+        private static ContainerFor<T> CreateSut<T>() where T : class
+        {
+            return new ContainerFor<T>(CreateMockingContainer());
+        }
+
+        private class NamedFoo : IFoo
+        {
+            public string Bar => "named";
         }
 
         [Test]
@@ -36,12 +46,10 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         {
             var sut = CreateSut<SubjectWithClassDependency>();
 
-            var before = sut.Get<MockableDependency>();
             var subject = sut.SystemUnderTest;
             var after = sut.Get<MockableDependency>();
 
             ReferenceEquals(subject.Dependency, after).ShouldBe(true);
-            ReferenceEquals(before, after).ShouldBe(true);
         }
 
         [Test]
@@ -143,6 +151,148 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
             var result = sut.Get<SubjectWithClassDependency>();
 
             result.GetType().ShouldBe(typeof(SubjectWithClassDependency));
+        }
+
+        [Test]
+        public void Get_for_a_closed_type_of_a_registered_open_generic_resolves_through_the_open_generic()
+        {
+            var container = CreateMockingContainer();
+            container.Container.Register(typeof(IRepository<>), typeof(Repository<>));
+            var sut = new ContainerFor<SubjectWithRepositoryDependency>(container);
+
+            var result = sut.Get<IRepository<Order>>();
+
+            result.GetType().ShouldBe(typeof(Repository<Order>));
+        }
+
+        [Test]
+        public void A_constructor_dependency_that_is_a_closed_type_of_a_registered_open_generic_resolves_through_the_open_generic()
+        {
+            var container = CreateMockingContainer();
+            container.Container.Register(typeof(IRepository<>), typeof(Repository<>));
+            var sut = new ContainerFor<SubjectWithRepositoryDependency>(container);
+
+            var subject = sut.SystemUnderTest;
+
+            subject.Dependency.GetType().ShouldBe(typeof(Repository<Order>));
+        }
+
+        [Test]
+        public void An_unkeyed_Get_for_a_type_with_only_a_keyed_registration_returns_a_mock_and_the_keyed_Get_returns_the_named_instance()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+            var named = new NamedFoo();
+            sut.Set<IFoo>(named, "named");
+
+            var unkeyed = sut.Get<IFoo>();
+            var keyed = sut.Get<IFoo>("named");
+
+            ReferenceEquals(keyed, named).ShouldBe(true);
+            ReferenceEquals(unkeyed, named).ShouldBe(false);
+            unkeyed.GetType().ShouldNotBe(typeof(NamedFoo));
+        }
+
+        [Test]
+        public void A_constructor_dependency_with_only_a_keyed_registration_is_given_a_mock()
+        {
+            var sut = CreateSut<SubjectWithInterfaceDependency>();
+            var named = new NamedFoo();
+            sut.Set<IFoo>(named, "named");
+
+            var subject = sut.SystemUnderTest;
+
+            subject.Dependency.ShouldNotBeNull();
+            ReferenceEquals(subject.Dependency, named).ShouldBe(false);
+            ReferenceEquals(sut.Get<IFoo>("named"), named).ShouldBe(true);
+        }
+
+        [Test]
+        public void Get_for_a_Lazy_of_a_registered_instance_returns_that_instance()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+            var instance = new Foo();
+            sut.Set(instance);
+
+            var lazy = sut.Get<Lazy<Foo>>();
+
+            ReferenceEquals(lazy.Value, instance).ShouldBe(true);
+        }
+
+        [Test]
+        public void A_Lazy_constructor_dependency_of_a_registered_instance_resolves_to_that_instance()
+        {
+            var sut = CreateSut<SubjectWithLazyDependency>();
+            var instance = new MockableDependency();
+            sut.Set(instance);
+
+            var subject = sut.SystemUnderTest;
+
+            ReferenceEquals(subject.Dependency.Value, instance).ShouldBe(true);
+        }
+
+        [Test]
+        public void Get_for_a_DryIoc_container_interface_is_not_a_mock()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+
+            var result = sut.Get<IResolver>();
+
+            result.GetType().Assembly.ShouldBe(typeof(DryIoc.Container).Assembly);
+        }
+
+        [Test]
+        public void The_container_itself_does_not_mock_a_DryIoc_container_interface_or_a_wrapper()
+        {
+            var container = CreateMockingContainer();
+            var instance = new Foo();
+            container.Set(instance);
+
+            var resolver = container.Get(typeof(IResolver));
+            var lazy = (Lazy<Foo>)container.Get(typeof(Lazy<Foo>));
+
+            resolver.GetType().Assembly.ShouldBe(typeof(DryIoc.Container).Assembly);
+            ReferenceEquals(lazy.Value, instance).ShouldBe(true);
+        }
+
+        [Test]
+        public void Get_returns_a_registered_mock_without_scanning_its_constructor_again()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+
+            var first = sut.Get<ClassWithGreedyConstructor>();
+            var second = sut.Get<ClassWithGreedyConstructor>();
+
+            first.ShouldNotBeNull();
+            ReferenceEquals(first, second).ShouldBe(true);
+        }
+
+        [Test]
+        public void A_class_registered_by_the_user_still_has_its_interface_dependencies_mocked()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+            sut.Set<ConcreteWithInterfaceDependency>();
+
+            var concrete = sut.Get<ConcreteWithInterfaceDependency>();
+
+            concrete.Dependency.ShouldNotBeNull();
+            ReferenceEquals(sut.Get<IFoo>(), concrete.Dependency).ShouldBe(true);
+        }
+
+        [Test]
+        public void Auto_mocked_dependency_appears_in_collection_for_interface_and_class_alike()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+
+            var foo = sut.Get<IFoo>();
+            var dependency = sut.Get<MockableDependency>();
+
+            var foos = sut.GetMultiple<IFoo>().ToList();
+            var dependencies = sut.GetMultiple<MockableDependency>().ToList();
+
+            foos.Count.ShouldBe(1);
+            ReferenceEquals(foos[0], foo).ShouldBe(true);
+            dependencies.Count.ShouldBe(1);
+            ReferenceEquals(dependencies[0], dependency).ShouldBe(true);
         }
     }
 
