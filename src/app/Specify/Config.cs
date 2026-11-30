@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using TestStack.BDDfy.Configuration;
 
 namespace Specify
@@ -9,9 +10,8 @@ namespace Specify
         {
             var className = scenario.GetType().FullName
                 .Replace(scenario.GetType().Namespace + ".", string.Empty);
-            var title = Configurator.Scanners
-                .Humanize(className)
-                .ToTitleCase();
+            var title = string.Join(" + ", className.Split('+')
+                .Select(part => Configurator.Humanizer.Humanize(part).ToTitleCase()));
             if (scenario.Number != 0)
             {
                 title = $"{scenario.Number:00}: {title}";
