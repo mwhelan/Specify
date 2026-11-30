@@ -17,12 +17,14 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
 
         public override void CanResolve_should_return_false_if_service_not_registered_and_dependency_chains_are_not_resolvable()
         {
-            // TinyIoc and Autofac containers could not resolve these types but DryIoc can
+            // TinyIoc and Autofac containers could not resolve these types but DryIoc can.
+            // Inherited test does not apply: the auto-mocking container can resolve any unregistered dependency by mocking it; NUnit 4+ reports this override as a passing no-op.
         }
 
         public override void Get_should_not_resolve_for_any_concrete_types_where_dependency_chains_are_not_resolvable()
         {
-            // TinyIoc and Autofac containers could not resolve these types but DryIoc can
+            // TinyIoc and Autofac containers could not resolve these types but DryIoc can.
+            // Inherited test does not apply: the auto-mocking container can resolve any unregistered dependency by mocking it; NUnit 4+ reports this override as a passing no-op.
         }
     }
 
