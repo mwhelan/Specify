@@ -162,6 +162,18 @@ namespace Specify.Tests.SpecifyRootFolder
             title.Substring(genericArgumentsStart).ShouldNotContain(" + ");
         }
 
+        [TestCase(@"Scenario", @"Scenario")]
+        [TestCase(@"Parent+Child+GrandChild", @"Parent|Child|GrandChild")]
+        [TestCase(@"Odd\+Name+Child", @"Odd\+Name|Child")]
+        [TestCase(@"Ends\\+Child", @"Ends\\|Child")]
+        [TestCase(@"Odd\[Name+Child", @"Odd\[Name|Child")]
+        [TestCase(@"Parent+Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]", @"Parent|Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]")]
+        [TestCase(@"Trailing\", @"Trailing\")]
+        public void nesting_levels_should_split_only_on_unescaped_plus_before_generic_arguments(string input, string expected)
+        {
+            string.Join("|", Config.SplitNestingLevels(input)).ShouldBe(expected);
+        }
+
 		[Test]
         public void unit_specification_title_should_be_class_name()
         {
