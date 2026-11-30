@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/solution items/">
     <File Path="../.gitattributes" />
+    <File Path="../CHANGELOG.md" />
     <File Path="../.gitignore" />
     <File Path="../Directory.Build.props" />
     <File Path="../Directory.Packages.props" />

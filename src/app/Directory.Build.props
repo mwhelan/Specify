@@ -13,6 +13,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>TDD;BDD;Testing;BDDfy</PackageTags>
     <PackageReadmeFile>readme.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/mwhelan/Specify/blob/master/CHANGELOG.md</PackageReleaseNotes>
 
     <!-- SourceLink: the .NET SDK includes the GitHub provider. -->
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
