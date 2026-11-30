@@ -150,6 +150,30 @@ namespace Specify.Tests.SpecifyRootFolder
             sut.Title.ShouldBe("Parent Scenario + Child Scenario + Grand Child Scenario");
         }
 
+        [Test]
+        public void scenario_title_should_only_split_on_own_nesting_not_on_nested_generic_type_arguments()
+        {
+            var sut = new GenericParentScenario.NestedGenericScenario<GenericParentScenario.NestedTypeArgument>();
+            var title = sut.Title;
+
+            var genericArgumentsStart = title.IndexOf('[');
+            genericArgumentsStart.ShouldBeGreaterThan(0);
+            title.Substring(0, genericArgumentsStart).ShouldBe("Generic Parent Scenario + Nested Generic Scenario`1");
+            title.Substring(genericArgumentsStart).ShouldNotContain(" + ");
+        }
+
+        [TestCase(@"Scenario", @"Scenario")]
+        [TestCase(@"Parent+Child+GrandChild", @"Parent|Child|GrandChild")]
+        [TestCase(@"Odd\+Name+Child", @"Odd\+Name|Child")]
+        [TestCase(@"Ends\\+Child", @"Ends\\|Child")]
+        [TestCase(@"Odd\[Name+Child", @"Odd\[Name|Child")]
+        [TestCase(@"Parent+Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]", @"Parent|Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]")]
+        [TestCase(@"Trailing\", @"Trailing\")]
+        public void nesting_levels_should_split_only_on_unescaped_plus_before_generic_arguments(string input, string expected)
+        {
+            string.Join("|", Config.SplitNestingLevels(input)).ShouldBe(expected);
+        }
+
 		[Test]
         public void unit_specification_title_should_be_class_name()
         {

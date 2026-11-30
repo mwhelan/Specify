@@ -20,13 +20,13 @@ namespace Specify.Configuration
 
             foreach (var scenario in scenarios)
             {
-                var scenarioResult = Configurator.Scanners.Humanize(scenario.Result.ToString());
+                var scenarioResult = Configurator.Humanizer.Humanize(scenario.Result.ToString());
                 logger.InfoFormat("Scenario: {0} Result: {1} Duration: {2} milliseconds.",
                     scenario.Title, scenarioResult, scenario.Duration.Milliseconds);
 
                 foreach (var step in scenario.Steps)
                 {
-                    var stepResult = Configurator.Scanners.Humanize(step.Result.ToString());
+                    var stepResult = Configurator.Humanizer.Humanize(step.Result.ToString());
                     logger.DebugFormat("Step: {0} Result: {1} Duration: {2} milliseconds.",
                         step.Title, stepResult, step.Duration.Milliseconds);
 

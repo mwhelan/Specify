@@ -24,6 +24,13 @@ namespace Specify.Tests.Stubs
         }
     }
 
+    class GenericParentScenario
+    {
+        internal class NestedTypeArgument { }
+
+        internal class NestedGenericScenario<TArgument> : ScenarioFor<object> { }
+    }
+
     class StubUnitScenario : TestableScenarioFor<ConcreteObjectWithMultipleConstructors> { }
     class StubUserStoryScenario : TestableScenarioFor<ConcreteObjectWithMultipleConstructors, WithdrawCashUserStory> { }
     class StubValueStoryScenario : TestableScenarioFor<ConcreteObjectWithMultipleConstructors, TicTacToeValueStory> { }
