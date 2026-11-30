@@ -8,7 +8,7 @@ namespace Specify.Containers
     /// <summary>
     /// Adapter for the DryIoc container with auto mocking using the specified mocking provider.
     /// </summary>
-    public class DryMockingContainer : DryContainer
+    public class DryMockingContainer : DryContainer, IMockDependencies
     {
         private readonly IMockFactory _mockFactory;
 
@@ -88,6 +88,20 @@ namespace Specify.Containers
                     $"Only IEnumerable<T> types can be passed to the GetMultiple method.  {baseType.AssemblyQualifiedName} is invalid");
             }
             return base.GetMultiple(baseType);
+        }
+
+        /// <inheritdoc />
+        void IMockDependencies.MockIfUnregistered(Type dependencyType)
+        {
+            if (dependencyType.IsCollection()
+                || dependencyType.IsSealed()
+                || dependencyType.IsValueType
+                || Container.IsRegistered(dependencyType))
+            {
+                return;
+            }
+
+            RegisterMock(dependencyType);
         }
 
         private void RegisterMock(Type serviceType)
