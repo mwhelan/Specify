@@ -19,5 +19,22 @@ namespace Specify.IntegrationTests.Mocks
             
             result.ShouldBe(11);
         }
+
+        [Test]
+        public void should_return_full_substitute_not_partial_for_classes()
+        {
+            var sut = CreateSut();
+            var substitute = (ThrowsIfRealCodeRuns)sut.CreateMock(typeof(ThrowsIfRealCodeRuns));
+
+            Should.NotThrow(() => substitute.Run());
+        }
+
+        public abstract class ThrowsIfRealCodeRuns
+        {
+            public virtual int Run()
+            {
+                throw new System.InvalidOperationException("Real implementation ran");
+            }
+        }
     }
 }

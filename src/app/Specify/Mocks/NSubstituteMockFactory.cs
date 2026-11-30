@@ -22,8 +22,7 @@ namespace Specify.Mocks
         /// <inheritdoc />
         public override object CreateMock(Type type)
         {
-            var methods = MockOpenType.GetMethods();
-            foreach (var method in methods)
+            foreach (var method in MockOpenType.GetMethods(BindingFlags.Public | BindingFlags.Static))
             {
                 if (IsGenericForMethod(method))
                 {
@@ -31,12 +30,16 @@ namespace Specify.Mocks
                     return closedGenericForMethod.Invoke(null, new object[1] { null });
                 }
             }
-            return null;
+            throw new InvalidOperationException(
+                "Could not find the generic Substitute.For<T>(params object[]) method on NSubstitute.Substitute.");
         }
 
         private static bool IsGenericForMethod(MethodInfo method)
         {
-            return method.ContainsGenericParameters && method.GetGenericArguments().Length == 1;
+            if (method.Name != "For" || !method.IsGenericMethodDefinition || method.GetGenericArguments().Length != 1)
+                return false;
+            var parameters = method.GetParameters();
+            return parameters.Length == 1 && parameters[0].ParameterType == typeof(object[]);
         }
     }
 }
