@@ -100,6 +100,7 @@ namespace Specify
         {
             try
             {
+                MockIfDependency(typeof(T), key);
                 return _sourceContainer.Get<T>(key);
             }
             catch (Exception ex)
@@ -119,6 +120,7 @@ namespace Specify
         {
             try
             {
+                MockIfDependency(serviceType, key);
                 return _sourceContainer.Get(serviceType, key);
             }
             catch (Exception ex)
@@ -167,6 +169,14 @@ namespace Specify
         public void Dispose()
         {
             _sourceContainer.Dispose();
+        }
+
+        private void MockIfDependency(Type type, string key)
+        {
+            if (key == null && type != typeof(TSut) && _sourceContainer is IMockDependencies mocker)
+            {
+                mocker.MockIfUnregistered(type);
+            }
         }
 
         internal IContainer SourceContainer => _sourceContainer;

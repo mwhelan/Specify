@@ -8,9 +8,10 @@ namespace Specify.Containers
     /// <summary>
     /// Adapter for the DryIoc container with auto mocking using the specified mocking provider.
     /// </summary>
-    public class DryMockingContainer : DryContainer
+    public class DryMockingContainer : DryContainer, IMockDependencies
     {
         private readonly IMockFactory _mockFactory;
+        private readonly HashSet<Type> _autoMocked = new HashSet<Type>();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="DryMockingContainer"/> class.
@@ -38,16 +39,24 @@ namespace Specify.Containers
                 return GetMultiple(serviceType);
             }
 
-            RegisterMocksIfNecessary(serviceType);
+            if (!_autoMocked.Contains(serviceType))
+            {
+                RegisterMocksIfNecessary(serviceType);
+            }
 
             return base.Get(serviceType, key);
+        }
+
+        private protected override void OnRegisteredByUser(Type serviceType)
+        {
+            _autoMocked.Remove(serviceType);
         }
 
         private void RegisterMocksIfNecessary(Type serviceType)
         {
             if (serviceType.IsInterface())
             {
-                if (!Container.IsRegistered(serviceType))
+                if (!HasRegistrationForUnkeyedRequest(serviceType))
                 {
                     RegisterMock(serviceType);
                 }
@@ -64,7 +73,7 @@ namespace Specify.Containers
 
                 foreach (var parameterInfo in constructor.GetParameters())
                 {
-                    if (!Container.IsRegistered(parameterInfo.ParameterType))
+                    if (!HasRegistrationForUnkeyedRequest(parameterInfo.ParameterType))
                     {
                         if (parameterInfo.ParameterType.IsSealed())
                         {
@@ -90,10 +99,34 @@ namespace Specify.Containers
             return base.GetMultiple(baseType);
         }
 
+        /// <inheritdoc />
+        void IMockDependencies.MockIfUnregistered(Type dependencyType)
+        {
+            if (dependencyType.IsCollection()
+                || dependencyType.IsSealed()
+                || dependencyType.IsValueType
+                || HasRegistrationForUnkeyedRequest(dependencyType))
+            {
+                return;
+            }
+
+            RegisterMock(dependencyType);
+        }
+
+        private bool HasRegistrationForUnkeyedRequest(Type type)
+        {
+            // Wrapper check also covers the wrapper's generic definition (Lazy<>, Func<>, IResolver and the other container interfaces).
+            return Container.IsRegistered(type, factoryType: FactoryType.Wrapper)
+                   || Container.IsRegistered(type, DefaultKey.Value)
+                   || (type.IsConstructedGenericType
+                       && Container.IsRegistered(type.GetGenericTypeDefinition(), DefaultKey.Value));
+        }
+
         private void RegisterMock(Type serviceType)
         {
             var mockInstance = _mockFactory.CreateMock(serviceType);
             Container.RegisterDelegate(serviceType, _ => mockInstance, ifAlreadyRegistered: IfAlreadyRegistered.Replace);
+            _autoMocked.Add(serviceType);
         }
     }
 }
