@@ -150,6 +150,18 @@ namespace Specify.Tests.SpecifyRootFolder
             sut.Title.ShouldBe("Parent Scenario + Child Scenario + Grand Child Scenario");
         }
 
+        [Test]
+        public void scenario_title_should_only_split_on_own_nesting_not_on_nested_generic_type_arguments()
+        {
+            var sut = new GenericParentScenario.NestedGenericScenario<GenericParentScenario.NestedTypeArgument>();
+            var title = sut.Title;
+
+            var genericArgumentsStart = title.IndexOf('[');
+            genericArgumentsStart.ShouldBeGreaterThan(0);
+            title.Substring(0, genericArgumentsStart).ShouldBe("Generic Parent Scenario + Nested Generic Scenario`1");
+            title.Substring(genericArgumentsStart).ShouldNotContain(" + ");
+        }
+
 		[Test]
         public void unit_specification_title_should_be_class_name()
         {
