@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/app/">
+    <Project Path="app/Specify.Autofac/Specify.Autofac.csproj" />
+    <Project Path="app/Specify/Specify.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="Samples/Specify.Samples/Specify.Samples.csproj" />
+  </Folder>
+  <Folder Name="/solution items/">
+    <File Path="../.gitattributes" />
+    <File Path="../.gitignore" />
+    <File Path="../Directory.Build.props" />
+    <File Path="../Directory.Packages.props" />
+    <File Path="../global.json" />
+    <File Path="../license.txt" />
+    <File Path="../mkdocs.yml" />
+    <File Path="../nuget.config" />
+    <File Path="../readme.md" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Specify.IntegrationTests/Specify.IntegrationTests.csproj" />
+    <Project Path="tests/Specify.Tests/Specify.Tests.csproj" />
+  </Folder>
+</Solution>
