@@ -1,0 +1,93 @@
+# One-time setup the repository owner must do before the first release:
+#   1. On nuget.org (Account > Trusted Publishing) create a trusted publishing
+#      policy: owner mwhelan, repository Specify, workflow file release.yml,
+#      environment nuget.
+#   2. In the GitHub repository settings create an environment named "nuget".
+#   3. Set the repository variable NUGET_USER (Settings > Secrets and variables
+#      > Actions > Variables) to the nuget.org profile name (not the email).
+# Release by pushing a tag such as v4.0.0; the tag must match the packed version.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # NuGet trusted publishing (OIDC)
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: nuget
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # MinVer needs tags and history
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore src/Specify.slnx
+
+      - name: Build
+        run: dotnet build src/Specify.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test src/Specify.slnx -c Release --no-build
+
+      - name: Pack
+        run: dotnet pack src/Specify.slnx -c Release --no-build -o artifacts
+
+      - name: Check packed version matches the tag
+        run: |
+          expected="${GITHUB_REF_NAME#v}"
+          ls artifacts
+          if [ ! -f "artifacts/Specify.${expected}.nupkg" ]; then
+            echo "::error::artifacts/Specify.${expected}.nupkg not found; the packed version does not match tag ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+
+      - name: NuGet login (OIDC to temporary API key)
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push to nuget.org
+        run: >
+          dotnet nuget push "artifacts/*.nupkg"
+          --source https://api.nuget.org/v3/index.json
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --skip-duplicate
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            /^## \[/ { if (on) exit; on = (index($0, "## [" v "]") == 1); next }
+            on { print }
+          ' CHANGELOG.md > release-notes.md
+          echo "Release notes: $(wc -l < release-notes.md) lines"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
+          if [ -s release-notes.md ]; then
+            gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg artifacts/*.snupkg \
+              --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md --generate-notes $flags
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg artifacts/*.snupkg \
+              --verify-tag --title "$GITHUB_REF_NAME" --generate-notes $flags
+          fi
