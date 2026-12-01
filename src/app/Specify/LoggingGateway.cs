@@ -16,6 +16,12 @@ namespace Specify
         private static readonly ConcurrentDictionary<string, ILog> Dictionary = new ConcurrentDictionary<string, ILog>();
 
         /// <summary>
+        /// The logger factory that loggers are created from. Not used yet.
+        /// </summary>
+        internal static Microsoft.Extensions.Logging.ILoggerFactory LoggerFactory { get; set; } =
+            Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;
+
+        /// <summary>
         /// Gets the logger for "T{}"/>.
         /// </summary>
         /// <typeparam name="T"></typeparam>

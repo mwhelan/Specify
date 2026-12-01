@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Specify.Configuration.StepScanners;
 using Specify.Logging;
 using Specify.Mocks;
@@ -38,6 +40,9 @@ namespace Specify.Configuration
 
         /// <inheritdoc />
         public bool LoggingEnabled { get; set; } = false;
+
+        /// <inheritdoc />
+        public ILoggerFactory LoggerFactory { get; set; } = NullLoggerFactory.Instance;
 
         /// <inheritdoc />
         public HtmlReportConfiguration HtmlReport { get; } = new HtmlReportConfiguration();

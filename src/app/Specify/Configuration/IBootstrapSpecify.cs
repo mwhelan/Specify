@@ -1,4 +1,6 @@
 ﻿using System.Collections.Generic;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Specify.Mocks;
 
 namespace Specify.Configuration
@@ -25,6 +27,13 @@ namespace Specify.Configuration
         /// </summary>
         /// <value><c>true</c> if logging is enabled otherwise <c>false</c>.</value>
         bool LoggingEnabled { get; set; }
+
+        /// <summary>
+        /// Gets or sets the logger factory that Specify writes its log output to.
+        /// Specify logs nothing until this is set. Setting it to <c>null</c> restores the default.
+        /// </summary>
+        /// <value>The logger factory. The default is <see cref="NullLoggerFactory.Instance"/>.</value>
+        ILoggerFactory LoggerFactory { get; set; }
 
         /// <summary>
         /// The configuration values for the BDDfy HTML report.
