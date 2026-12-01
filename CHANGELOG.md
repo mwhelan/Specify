@@ -20,6 +20,7 @@ _Planned for release as 4.0.0._
 - Packages now include XML documentation, a readme, an SPDX licence expression (MIT), Source Link and symbol packages.
 - Package versions are now derived from git tags.
 - **Breaking:** with the default auto-mocking container, `The<T>()` now returns a mock for an unregistered abstract or non-sealed class. It is the same mock the subject receives for a constructor dependency of that type. Previously, asking for a concrete class before the subject was created built a real instance while the subject was later given a separate mock, and an unregistered abstract class could not be resolved at all. To get a real instance, register it first with `SetThe`.
+- **Breaking:** logging now goes through `Microsoft.Extensions.Logging`. Set `LoggerFactory` on your bootstrapper to receive Specify's log output. LibLog and its automatic detection of NLog, Serilog and log4net are gone. `IBootstrapSpecify` has a new `LoggerFactory` member.
 
 ### Fixed
 
@@ -32,6 +33,7 @@ _Planned for release as 4.0.0._
 
 - The ASP.NET Core API sample (`src/Samples/AspNetCoreApi`). It remains available at the `v3.0.0` tag.
 - Unused `.nuspec` files and `.pp` content files.
+- The LibLog dependency.
 
 ### Security
 
