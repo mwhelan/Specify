@@ -24,9 +24,10 @@ namespace Specify.Configuration
 
         public void BeforeAllScenarios()
         {
-            this.Log().LogDebug("BeforeAllScenarios");
-
+            // Initialising gives Specify's logging gateway the bootstrapper's logger factory, so log after it.
             Configuration.InitializeSpecify();
+
+            this.Log().LogDebug("BeforeAllScenarios");
 
             _actions = Configuration.ApplicationContainer.GetMultiple<IPerApplicationAction>();
             foreach (var action in _actions.OrderBy(x => x.Order))
