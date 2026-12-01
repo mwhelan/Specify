@@ -1,7 +1,7 @@
 ﻿using System;
 using Specify.Configuration;
 using Specify.Configuration.Scanners;
-using Specify.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace Specify
 {
@@ -17,7 +17,7 @@ namespace Specify
 
         static Host()
         {
-            "Host".Log().DebugFormat("Registering System.Runtime.Loader.AssemblyLoadContext Unloading event");
+            "Host".Log().LogDebug("Registering System.Runtime.Loader.AssemblyLoadContext Unloading event");
             System.Runtime.Loader.AssemblyLoadContext.Default.Unloading += context => _scenarioRunner.AfterAllScenarios(); 
 
             var scanner = ConfigScannerFactory.SelectScanner();

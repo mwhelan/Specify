@@ -35,21 +35,15 @@ namespace Specify.Tests.Logging
         /// <summary>
         /// Connects the sink to what the bootstrapper logs once it initialises.
         /// </summary>
-        public void ConnectTo(BootstrapperBase bootstrapper) => ConnectToGateway();
+        public void ConnectTo(BootstrapperBase bootstrapper) => bootstrapper.LoggerFactory = LoggerFactory;
 
         /// <summary>
         /// Connects the sink to everything Specify logs, without a bootstrapper.
-        /// LibLog writes to Serilog's global logger, which forwards to the connected sink.
         /// </summary>
-        public void ConnectToGateway() => SerilogGlobalLogger.Target = Sink;
+        public void ConnectToGateway() => LoggingGateway.LoggerFactory = LoggerFactory;
 
         public void Dispose()
         {
-            if (SerilogGlobalLogger.Target == Sink)
-            {
-                SerilogGlobalLogger.Target = null;
-            }
-
             LoggingGateway.LoggerFactory = NullLoggerFactory.Instance;
             LoggerFactory.Dispose();
         }

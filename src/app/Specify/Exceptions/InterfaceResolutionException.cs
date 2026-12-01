@@ -1,6 +1,6 @@
 using System;
 using System.Text;
-using Specify.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace Specify.Exceptions
 {
@@ -14,6 +14,8 @@ namespace Specify.Exceptions
         /// </summary>
         public const string ExceptionMessageFormat = "Failed to resolve an implementation of {0}.";
 
+        private const string LogMessageTemplate = "Failed to resolve an implementation of {InterfaceName}.";
+
         /// <summary>
         /// Initializes a new instance of the <see cref="InterfaceResolutionException"/> class.
         /// </summary>
@@ -22,7 +24,7 @@ namespace Specify.Exceptions
         public InterfaceResolutionException(Exception innerException, Type interfaceThatCouldNotBeResolvedForSomeReason)
             : base(CreateErrorMessage(interfaceThatCouldNotBeResolvedForSomeReason.FullName), innerException)
         {
-            this.Log().ErrorFormat(ExceptionMessageFormat, interfaceThatCouldNotBeResolvedForSomeReason.FullName);
+            this.Log().LogError(LogMessageTemplate, interfaceThatCouldNotBeResolvedForSomeReason.FullName);
         }
 
         private static string CreateErrorMessage(string interfaceName)

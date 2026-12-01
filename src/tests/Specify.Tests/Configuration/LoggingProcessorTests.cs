@@ -29,11 +29,11 @@ namespace Specify.Tests.Configuration
             };
             bootstrapper.InitializeSpecify();
 
-            new ScenarioWithOnePassingStep().BDDfy();
+            new ScenarioWithOnePassingStep().BDDfy("One passing step");
 
             capture.Sink.ShouldHaveInformation(ScenarioTemplate)
                 .WithScalarProperty("SourceContext", "Specify")
-                .WithScalarProperty("ScenarioTitle", "Scenario with one passing step")
+                .WithScalarProperty("ScenarioTitle", "One passing step")
                 .WithScalarProperty("ScenarioResult", "Passed");
             capture.Sink.ShouldHaveCount(LogEventLevel.Information, 1);
 

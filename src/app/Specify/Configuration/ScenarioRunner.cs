@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Specify.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace Specify.Configuration
 {
@@ -24,25 +24,25 @@ namespace Specify.Configuration
 
         public void BeforeAllScenarios()
         {
-            this.Log().DebugFormat("BeforeAllScenarios");
+            this.Log().LogDebug("BeforeAllScenarios");
 
             Configuration.InitializeSpecify();
 
             _actions = Configuration.ApplicationContainer.GetMultiple<IPerApplicationAction>();
             foreach (var action in _actions.OrderBy(x => x.Order))
             {
-                this.Log().DebugFormat("Executing {0} PerApplication Before action", action.GetType().Name);
+                this.Log().LogDebug("Executing {PerApplicationAction} PerApplication Before action", action.GetType().Name);
                 action.Before();
             }
         }
 
         public void AfterAllScenarios()
         {
-            this.Log().DebugFormat("AfterAllScenarios");
+            this.Log().LogDebug("AfterAllScenarios");
 
             foreach (var action in _actions.OrderByDescending(x => x.Order))
             {
-                this.Log().DebugFormat("Executing {0} PerApplication After action", action.GetType().Name);
+                this.Log().LogDebug("Executing {PerApplicationAction} PerApplication After action", action.GetType().Name);
                 action.After();
             }
 

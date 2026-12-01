@@ -21,7 +21,6 @@
     <PackageReference Include="FakeItEasy" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Moq" />
-    <PackageReference Include="NLog" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="nunit" />
     <PackageReference Include="NUnit3TestAdapter">
