@@ -6,16 +6,25 @@ Specify writes its log output through `Microsoft.Extensions.Logging`. It never c
 
 Set the `LoggerFactory` property on your bootstrapper. Any `ILoggerFactory` works, so you can pass the one your application already builds for Serilog, NLog, the console or anything else.
 
+This example writes to the console, so it needs the `Microsoft.Extensions.Logging.Console` package. Most of what Specify logs is at Debug level, so it sets the minimum level to Debug; without that, the console logger shows only Information and above.
+
 ```csharp
+using Microsoft.Extensions.Logging;
+using Specify.Configuration;
+
 public class SpecifyConfig : DefaultBootstrapper
 {
     public SpecifyConfig()
     {
-        LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder => builder.AddConsole());
+        LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder => builder
+            .AddConsole()
+            .SetMinimumLevel(LogLevel.Debug));
         LoggingEnabled = true;
     }
 }
 ```
+
+Inside the bootstrapper, `LoggerFactory` on its own means the property, so the `Create` call names the `Microsoft.Extensions.Logging.LoggerFactory` class in full.
 
 The property starts as `NullLoggerFactory.Instance`, and setting it to `null` puts that default back.
 

@@ -98,11 +98,18 @@ Specify uses BDDfy's Reflective API to scan its classes for methods. By default,
 ## Logging
 Specify writes its log output through `Microsoft.Extensions.Logging`. To receive it, set the `LoggerFactory` property on your bootstrapper to the logger factory your application already uses. Until you do, Specify logs nothing.
 
+This example writes to the console, so it needs the `Microsoft.Extensions.Logging.Console` package. Most of what Specify logs is at Debug level, so it sets the minimum level to Debug.
+
+	using Microsoft.Extensions.Logging;
+	using Specify.Configuration;
+
 	public class SpecifyConfig : DefaultBootstrapper
 	{
 	    public SpecifyConfig()
 	    {
-	        LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder => builder.AddConsole());
+	        LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder => builder
+	            .AddConsole()
+	            .SetMinimumLevel(LogLevel.Debug));
 	        LoggingEnabled = true;
 	    }
 	}
