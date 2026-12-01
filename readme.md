@@ -15,7 +15,7 @@ When I first started using BDDfy for acceptance testing, I would use a different
 * SUT factory with pluggable auto-mocking or Ioc containers. There is transparent built-in support for [NSubstitute](http://nsubstitute.github.io/), [Moq](https://github.com/Moq/moq4), and [FakeItEasy](http://fakeiteasy.github.io/).
 * Tests can be resolved from your IoC container. There is built-in support for the [Autofac](http://autofac.org/) container.
 * BDDfy Reports are produced for all of your test types
-* Specify uses LibLog for logging, a logging abstraction which provides support for NLog, Log4Net, EntLib Logging, Serilog and Loupe, and allows your users to define a custom provider if necessary.
+* Specify logs through `Microsoft.Extensions.Logging`. Give your bootstrapper the logger factory your application already uses and Specify writes to it.
 
 ## Context-Specification Style
 With context-specification you have a class per scenario, with each step having its own method and state being shared between methods in fields. This means that the setup and execution only happen once (the context), and then each `Then` method is a specification that asserts against the result of the execution.
@@ -96,25 +96,27 @@ Specify uses BDDfy's Reflective API to scan its classes for methods. By default,
 * Starting with `TearDown` is considered as a finally method which is run after all the other steps (not reported).
  
 ## Logging
-Specify uses [LibLog](https://github.com/damianh/LibLog) for logging. You can turn logging on by setting the `LoggingEnabled` property to true on your SpecifyConfig file (it's off by default). LibLog is a logging abstraction
+Specify writes its log output through `Microsoft.Extensions.Logging`. To receive it, set the `LoggerFactory` property on your bootstrapper to the logger factory your application already uses. Until you do, Specify logs nothing.
 
-LibLog contains transparent built-in support for [NLog](http://nlog-project.org/), [Log4Net](https://logging.apache.org/log4net/), [EntLib Logging](http://msdn.microsoft.com/en-us/library/ff647183.aspx), [Serilog](http://serilog.net/) and [Loupe](http://www.gibraltarsoftware.com/Loupe), and allows your users to define a custom provider if necessary.
+This example writes to the console, so it needs the `Microsoft.Extensions.Logging.Console` package. Most of what Specify logs is at Debug level, so it sets the minimum level to Debug.
 
-Specify logs every method of the scenario and its duration, and every exception. You are also free to make your own logging calls.
+	using Microsoft.Extensions.Logging;
+	using Specify.Configuration;
 
-	public class MyClass
+	public class SpecifyConfig : DefaultBootstrapper
 	{
-	    private static readonly ILog Logger = LogProvider.For<MyClass>(); 
-	
-	    public MyClass()
+	    public SpecifyConfig()
 	    {
-	        using(LogProvider.OpenNestedContext("message"))
-	        using(LogProvider.OpenMappedContext("key", "value"))
-	        {
-	            Logger.Info(....);
-	        }
+	        LoggerFactory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder => builder
+	            .AddConsole()
+	            .SetMinimumLevel(LogLevel.Debug));
+	        LoggingEnabled = true;
 	    }
 	}
+
+When Specify starts it logs its configuration at Debug level: the bootstrapper, the containers and the actions it found. If a scenario asks for a type the container cannot resolve or register, Specify logs an Error.
+
+Set `LoggingEnabled` to true (it's off by default) to add a line for every scenario and step. Each scenario gets one Information entry with its result and duration, each step gets one Debug entry, and each failed step gets an Error entry that carries the step's exception. These entries use the category `Specify`.
 
 ## Running the tests
 One of the things I've always liked about this class per scenario approach is not having test framework attributes, such as [Test] and [Fact] on all of my test methods. Once you put these attributes on the base class the inheriting classes don't need them - all the main test frameworks are clever enough to discover them on base classes. This poses a bit of a challenge with a library like this. Thankfully, newer frameworks, like Fixie, don't force you to use attributes for test discoverability. Just use this Fixie convention (available in the Specify.Examples project) to run Specify tests:
