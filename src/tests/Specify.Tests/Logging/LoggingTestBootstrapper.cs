@@ -38,4 +38,18 @@ namespace Specify.Tests.Logging
             throw new InvalidOperationException(FailureMessage);
         }
     }
+
+    /// <summary>
+    /// A BDDfy scenario with one step that throws an exception whose message contains braces,
+    /// which a message template would read as placeholders or escapes.
+    /// </summary>
+    public class ScenarioWithOneFailingStepWhoseMessageHasBraces
+    {
+        public const string FailureMessage = "Invalid {{OrderId}} and {Customer}.";
+
+        public void ThenItFails()
+        {
+            throw new InvalidOperationException(FailureMessage);
+        }
+    }
 }

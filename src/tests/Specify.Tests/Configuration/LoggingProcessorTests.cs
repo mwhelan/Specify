@@ -60,10 +60,31 @@ namespace Specify.Tests.Configuration
             Action runScenario = () => new ScenarioWithOneFailingStep().BDDfy();
 
             var thrown = runScenario.Should().Throw<InvalidOperationException>().Which;
-            var error = capture.Sink.ShouldHaveError(ScenarioWithOneFailingStep.FailureMessage, thrown)
+            var error = capture.Sink.ShouldHaveError(new RenderedMessage(ScenarioWithOneFailingStep.FailureMessage), thrown)
                 .WithScalarProperty("SourceContext", "Specify");
             error.Subject.Exception.Should().BeSameAs(thrown);
             error.Subject.RenderMessage().Should().Be(thrown.Message);
+        }
+
+        [Test]
+        public void a_failing_step_whose_message_has_braces_logs_the_message_text_unchanged()
+        {
+            using var bddfy = new BddfyConfigurationScope();
+            using var capture = LogCapture.Start();
+            var bootstrapper = new LoggingTestBootstrapper
+            {
+                LoggerFactory = capture.LoggerFactory,
+                LoggingEnabled = true
+            };
+            bootstrapper.InitializeSpecify();
+
+            Action runScenario = () => new ScenarioWithOneFailingStepWhoseMessageHasBraces().BDDfy();
+
+            var thrown = runScenario.Should().Throw<InvalidOperationException>().Which;
+            thrown.Message.Should().Be("Invalid {{OrderId}} and {Customer}.");
+            var error = capture.Sink.ShouldHaveError(new RenderedMessage(thrown.Message), thrown)
+                .WithScalarProperty("SourceContext", "Specify");
+            error.Subject.Exception.Should().BeSameAs(thrown);
         }
 
         [Test]

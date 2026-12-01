@@ -32,7 +32,9 @@ namespace Specify.Configuration
 
                     if (step.Result == Result.Failed)
                     {
-                        logger.LogError(step.Exception, step.Exception.Message);
+                        // The message is a value, not the template, so braces in it are kept as text.
+                        // ":l" stops Serilog putting quotes round it; other providers ignore it.
+                        logger.LogError(step.Exception, "{StepErrorMessage:l}", step.Exception.Message);
                     }
                 }
             }
