@@ -19,6 +19,7 @@ _Planned for release as 4.0.0._
 - Microsoft.Extensions.DependencyModel updated from 3.1.6 to 10.0.15.
 - Packages now include XML documentation, a readme, an SPDX licence expression (MIT), Source Link and symbol packages.
 - Package versions are now derived from git tags.
+- Specify is now built with the .NET 11 SDK, and its tests run on both .NET 10 and .NET 11. The packages still target .NET 10 (`net10.0`), so they work in .NET 10 and .NET 11 projects.
 - **Breaking:** with the default auto-mocking container, `The<T>()` now returns a mock for an unregistered abstract or non-sealed class. It is the same mock the subject receives for a constructor dependency of that type. Previously, asking for a concrete class before the subject was created built a real instance while the subject was later given a separate mock, and an unregistered abstract class could not be resolved at all. To get a real instance, register it first with `SetThe`.
 - **Breaking:** logging now goes through `Microsoft.Extensions.Logging`. Set `LoggerFactory` on your bootstrapper to receive Specify's log output. LibLog and its automatic detection of NLog, Serilog and log4net are gone. `IBootstrapSpecify` has a new `LoggerFactory` member.
 
