@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using Specify.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace Specify.Configuration.Examples
 {
@@ -25,7 +25,7 @@ namespace Specify.Configuration.Examples
             {
                 if (action.ShouldExecute(scenario.GetType()))
                 {
-                    this.Log().DebugFormat("Executing {0} PerScenario Before action", action.GetType().Name);
+                    this.Log().LogDebug("Executing {PerScenarioAction} PerScenario Before action", action.GetType().Name);
                     action.Before(scenario);
                 }
             }
@@ -38,7 +38,7 @@ namespace Specify.Configuration.Examples
             {
                 if (action.ShouldExecute(scenario.GetType()))
                 {
-                    this.Log().DebugFormat("Executing {0} PerScenario After action", action.GetType().Name);
+                    this.Log().LogDebug("Executing {PerScenarioAction} PerScenario After action", action.GetType().Name);
                     action.After();
                 }
             }

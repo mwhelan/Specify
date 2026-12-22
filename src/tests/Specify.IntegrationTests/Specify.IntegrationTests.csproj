@@ -13,16 +13,19 @@
 
   <ItemGroup>
     <PackageReference Include="Autofac" />
+    <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="FakeItEasy" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Moq" />
-    <PackageReference Include="NLog" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="nunit" />
     <PackageReference Include="NUnit3TestAdapter">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Extensions.Logging" />
+    <PackageReference Include="Serilog.Sinks.InMemory" />
     <PackageReference Include="Shouldly" />
   </ItemGroup>
 

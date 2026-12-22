@@ -2,7 +2,7 @@
 using Specify.lib;
 using Autofac;
 using Autofac.Features.ResolveAnything;
-using Specify.Logging;
+using Microsoft.Extensions.Logging;
 using Specify.Mocks;
 
 namespace Specify.Autofac
@@ -42,7 +42,7 @@ namespace Specify.Autofac
             if (mockFactory.GetType() == typeof(NullMockFactory))
             {
                 builder.Register<IContainer>(c => new AutofacContainer(c.Resolve<ILifetimeScope>().BeginLifetimeScope()));
-                nameof(ContainerBuilderExtensions).Log().DebugFormat("Registered {ScenarioContainer} for IContainer", "AutofacContainer");
+                nameof(ContainerBuilderExtensions).Log().LogDebug("Registered {ScenarioContainer} for IContainer", "AutofacContainer");
             }
             else
             {
@@ -50,7 +50,7 @@ namespace Specify.Autofac
                 builder.RegisterSource(new AnyConcreteTypeNotAlreadyRegisteredSource());
                 builder.RegisterSource(new AutofacMockRegistrationHandler(mockFactory));
 
-                nameof(ContainerBuilderExtensions).Log().DebugFormat("Registered {ScenarioContainer} for IContainer with mock factory {MockFactory}", "AutofacMockingContainer", mockFactory.MockProviderName);
+                nameof(ContainerBuilderExtensions).Log().LogDebug("Registered {ScenarioContainer} for IContainer with mock factory {MockFactory}", "AutofacMockingContainer", mockFactory.MockProviderName);
             }
         }
     }

@@ -1,27 +1,32 @@
-﻿using System;
-using System.Collections.Concurrent;
-using Specify.Exceptions;
-using Specify.Logging;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Specify
 {
     /// <summary>
-    /// Static gateway to LibLog loggers
+    /// Static gateway to the loggers Specify writes to.
     /// </summary>
     internal static class LoggingGateway
     {
+        private static ILoggerFactory _loggerFactory = NullLoggerFactory.Instance;
+
         /// <summary>
-        /// Concurrent dictionary that ensures only one instance of a logger for a type.
+        /// The logger factory that loggers are created from. The bootstrapper sets it when Specify initialises.
+        /// Until then, and when it is set to null, it is <see cref="NullLoggerFactory.Instance"/> and nothing is logged.
         /// </summary>
-        private static readonly ConcurrentDictionary<string, ILog> Dictionary = new ConcurrentDictionary<string, ILog>();
+        internal static ILoggerFactory LoggerFactory
+        {
+            get => _loggerFactory;
+            set => _loggerFactory = value ?? NullLoggerFactory.Instance;
+        }
 
         /// <summary>
         /// Gets the logger for "T{}"/>.
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="type">The type to get the logger for.</param>
-        /// <returns>Instance of a logger for the object.</returns>
-        internal static ILog Log<T>(this T type)
+        /// <returns>A logger whose category is the full name of <typeparamref name="T"/>.</returns>
+        internal static ILogger Log<T>(this T type)
         {
             var objectName = typeof (T).FullName;
             return Log(objectName);
@@ -31,17 +36,10 @@ namespace Specify
         /// Gets the logger for the specified object name.
         /// </summary>
         /// <param name="objectName">Either use the fully qualified object name or the short. If used with Log&lt;T&gt;() you must use the fully qualified object name"/></param>
-        /// <returns>Instance of a logger for the object.</returns>
-        internal static ILog Log(this string objectName)
+        /// <returns>A logger whose category is <paramref name="objectName"/>.</returns>
+        internal static ILogger Log(this string objectName)
         {
-            try
-            {
-                return Dictionary.GetOrAdd(objectName, LogProvider.GetLogger);
-            }
-            catch (Exception ex)
-            {
-                throw new LoggingException(ex, objectName);
-            }
+            return LoggerFactory.CreateLogger(objectName);
         }
     }
 }

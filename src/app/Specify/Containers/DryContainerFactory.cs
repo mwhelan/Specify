@@ -1,7 +1,7 @@
 ﻿using System.Linq;
 using DryIoc;
+using Microsoft.Extensions.Logging;
 using Specify.lib;
-using Specify.Logging;
 using Specify.Mocks;
 
 namespace Specify.Containers
@@ -56,7 +56,7 @@ namespace Specify.Containers
             scenarioTypes.Each(scenario => 
                 container.Register(typeof(IScenario), scenario, Reuse.Scoped));
 
-            this.Log().DebugFormat("Registered {RegisteredScenarioCount} Scenarios", scenarioTypes.Count);
+            this.Log().LogDebug("Registered {RegisteredScenarioCount} Scenarios", scenarioTypes.Count);
         }
 
         private void RegisterScenarioContainer(Container container, IMockFactory mockFactory)
@@ -67,7 +67,7 @@ namespace Specify.Containers
                     new DryContainer(CreateChildContainer(container)));
                 
                 this.Log()
-                    .DebugFormat("Registered {ScenarioContainer} for IContainer", "DryContainer");
+                    .LogDebug("Registered {ScenarioContainer} for IContainer", "DryContainer");
             }
             else
             {
@@ -75,7 +75,7 @@ namespace Specify.Containers
                     new DryMockingContainer(mockFactory, CreateChildContainer(container)));
                 
                 this.Log()
-                    .DebugFormat("Registered {ScenarioContainer} for IContainer with mock factory {MockFactory}", "DryMockingContainer", mockFactory.MockProviderName);
+                    .LogDebug("Registered {ScenarioContainer} for IContainer with mock factory {MockFactory}", "DryMockingContainer", mockFactory.MockProviderName);
             }
         }
     }

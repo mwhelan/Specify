@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Specify.Configuration.StepScanners;
-using Specify.Logging;
 using Specify.Mocks;
 using TestStack.BDDfy.Configuration;
 using TestStack.BDDfy.Reporters.Html;
@@ -14,6 +15,7 @@ namespace Specify.Configuration
     public abstract class BootstrapperBase : IBootstrapSpecify
     {
         private IMockFactory _mockFactory;
+        private ILoggerFactory _loggerFactory = NullLoggerFactory.Instance;
 
         /// <summary>
         /// Builds the application container.
@@ -40,11 +42,19 @@ namespace Specify.Configuration
         public bool LoggingEnabled { get; set; } = false;
 
         /// <inheritdoc />
+        public ILoggerFactory LoggerFactory
+        {
+            get => _loggerFactory;
+            set => _loggerFactory = value ?? NullLoggerFactory.Instance;
+        }
+
+        /// <inheritdoc />
         public HtmlReportConfiguration HtmlReport { get; } = new HtmlReportConfiguration();
 
         /// <inheritdoc />
         public void InitializeSpecify()
         {
+            LoggingGateway.LoggerFactory = LoggerFactory;
             ConfigureBddfy();
             ApplicationContainer = BuildApplicationContainer();
             LogSpecifyConfiguration();
@@ -59,19 +69,19 @@ namespace Specify.Configuration
             if (HtmlReport.ReportType == HtmlReportConfiguration.HtmlReportType.Classic)
             {
                 Configurator.BatchProcessors.Add(new HtmlReporter(HtmlReport));
-                this.Log().Debug("Classic HTML report selected.");
+                this.Log().LogDebug("Classic HTML report selected.");
             }
             else
             {
                 Configurator.BatchProcessors.Add(new HtmlReporter(HtmlReport, new MetroReportBuilder()));
-                this.Log().Debug("Metro HTML report selected.");
+                this.Log().LogDebug("Metro HTML report selected.");
             }
         }
 
         private void ConfigureBddfy()
         {
             Configurator.Scanners.StoryMetadataScanner = () => new SpecifyStoryMetadataScanner();
-            this.Log().Debug("Added SpecifyStoryMetadataScanner to BDDfy pipeline.");
+            this.Log().LogDebug("Added SpecifyStoryMetadataScanner to BDDfy pipeline.");
 
             if (LoggingEnabled)
             {
@@ -96,23 +106,23 @@ namespace Specify.Configuration
                 perScenarioActions = container.GetMultiple<IPerScenarioAction>().ToList();
             }
 
-            this.Log().DebugFormat("Bootstrapper: {Bootstrapper}", GetType().FullName);
-            this.Log().DebugFormat("ApplicationContainer: {ApplicationContainer}", ApplicationContainer.GetType().FullName);
-            this.Log().DebugFormat("ScenarioContainer: {ScenarioContainer}", containerName);
-            this.Log().DebugFormat("PerAppDomainActions: {PerAppDomainActionCount}", perApplicationActions.Count);
+            this.Log().LogDebug("Bootstrapper: {Bootstrapper}", GetType().FullName);
+            this.Log().LogDebug("ApplicationContainer: {ApplicationContainer}", ApplicationContainer.GetType().FullName);
+            this.Log().LogDebug("ScenarioContainer: {ScenarioContainer}", containerName);
+            this.Log().LogDebug("PerAppDomainActions: {PerAppDomainActionCount}", perApplicationActions.Count);
 
             foreach (var action in perApplicationActions)
             {
-                this.Log().DebugFormat("- Action: {PerAppDomainAction}", action.GetType().Name);
+                this.Log().LogDebug("- Action: {PerAppDomainAction}", action.GetType().Name);
             }
 
-            this.Log().DebugFormat("PerScenarioActions: {PerScenarioActionCount}", perScenarioActions.Count);
+            this.Log().LogDebug("PerScenarioActions: {PerScenarioActionCount}", perScenarioActions.Count);
             foreach (var action in perScenarioActions)
             {
-                this.Log().DebugFormat("- Action: {PerScenarioAction}", action.GetType().Name);
+                this.Log().LogDebug("- Action: {PerScenarioAction}", action.GetType().Name);
             }
 
-            this.Log().DebugFormat("Logging Enabled = {LoggingEnabled}.", LoggingEnabled);
+            this.Log().LogDebug("Logging Enabled = {LoggingEnabled}.", LoggingEnabled);
         }
     }
 }

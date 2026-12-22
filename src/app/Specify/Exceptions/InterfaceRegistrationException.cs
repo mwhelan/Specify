@@ -1,5 +1,5 @@
 using System;
-using Specify.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace Specify.Exceptions
 {
@@ -13,6 +13,8 @@ namespace Specify.Exceptions
         /// </summary>
         public const string ExceptionMessageFormat = "Cannot register service {0} after SUT is created";
 
+        private const string LogMessageTemplate = "Cannot register service {ServiceName} after SUT is created";
+
         /// <summary>
         /// Initializes a new instance of the <see cref="InterfaceRegistrationException"/> class.
         /// </summary>
@@ -20,7 +22,7 @@ namespace Specify.Exceptions
         public InterfaceRegistrationException(Type serviceThatCouldNotBeRegisteredForSomeReason)
             : base(string.Format(ExceptionMessageFormat, serviceThatCouldNotBeRegisteredForSomeReason.FullName))
         {
-            this.Log().ErrorFormat(ExceptionMessageFormat, serviceThatCouldNotBeRegisteredForSomeReason.FullName);
+            this.Log().LogError(LogMessageTemplate, serviceThatCouldNotBeRegisteredForSomeReason.FullName);
         }
     }
 }
