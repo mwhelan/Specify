@@ -13,11 +13,21 @@ namespace Specify.Containers
                 mockFactory = new NullMockFactory();
             }
 
-            // Concrete classes are built without being registered, in both modes, one instance per container.
-            var container = new Container(rules => rules
-                .WithConcreteTypeDynamicRegistrations(reuse: Reuse.Singleton)
-                .WithoutThrowOnRegisteringDisposableTransient()
-                .With(FactoryMethod.ConstructorWithResolvableArguments)); // handle multiple constructors
+            Container container;
+
+            if (mockFactory is NullMockFactory)
+            {
+                container = new Container(rules => rules
+                    .WithoutThrowOnRegisteringDisposableTransient()
+                    .With(FactoryMethod.ConstructorWithResolvableArguments)); // handle multiple constructors
+            }
+            else
+            {
+                container = new Container(rules => rules
+                    .WithConcreteTypeDynamicRegistrations()
+                    .WithoutThrowOnRegisteringDisposableTransient()
+                    .With(FactoryMethod.ConstructorWithResolvableArguments)); // handle multiple constructors
+            }
 
             RegisterScenarioContainer(container, mockFactory);
             return container;

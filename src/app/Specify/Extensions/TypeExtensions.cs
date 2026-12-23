@@ -247,6 +247,24 @@ namespace Specify
                        && type != typeof(Array));
         }
 
+        /// <summary>
+        /// Determines whether a mocking library can create a mock of the type. The mock is created with no
+        /// constructor arguments, so an abstract class needs a parameterless constructor that a subclass can call.
+        /// </summary>
+        internal static bool CanBeMocked(this Type type)
+        {
+            if (!type.IsMockable())
+            {
+                return false;
+            }
+
+            return type.IsInterface()
+                   || type.GetTypeInfo().DeclaredConstructors.Any(x =>
+                       !x.IsStatic
+                       && x.GetParameters().Length == 0
+                       && (x.IsPublic || x.IsFamily || x.IsFamilyOrAssembly));
+        }
+
         internal static bool IsSealed(this Type type)
         {
             return type.GetTypeInfo().IsSealed;

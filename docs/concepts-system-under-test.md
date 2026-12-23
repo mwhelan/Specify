@@ -17,13 +17,16 @@ Specify creates the subject the first time you use `SUT`. For each constructor p
 | The type asked for | With a mocking library | With no mocking library |
 |---|---|---|
 | Interface | A mock | An error, unless you supply one |
-| Abstract class | A mock | An error, unless you supply one |
+| Abstract class with a public or protected parameterless constructor | A mock | An error, unless you supply one |
+| Any other abstract class | An error, unless you supply one | An error, unless you supply one |
 | Concrete class, sealed or not | A real instance, built by the container | A real instance, built by the container |
 | Value type or `string` | Not supplied | Not supplied |
 
-A real instance has its own constructor parameters filled by the same rules. Each test has one instance of each concrete class: `The<Foo>()` returns the object the subject was given, whether you ask before or after the subject is created. The next test gets a new one. Real instances that are disposable are disposed with the test's container.
+A real instance has its own constructor parameters filled by the same rules. Specify uses the public constructor with the most parameters among those it can supply in full, so a class with a shorter constructor that can be supplied is still built. A class with no public constructor is not built.
 
-A class that needs a value type or a `string` cannot be built. The error names the class and the parameter; set an instance of the class.
+Each test has one instance of each concrete class: `The<Foo>()` returns the object the subject was given, whether you ask before or after the subject is created, and so does a `Lazy<Foo>`, a `Func<Foo>` or a class you registered that takes a `Foo`. The next test gets a new one. Real instances that are disposable are disposed with the test's container. This covers what Specify can see from constructors: it does not cover a class that your own code asks the DryIoc container for, through `IResolver` or in a delegate registration.
+
+When no constructor can be supplied, for example because one needs a value type or a `string`, the error names the class and the parameter; set an instance of the class.
 
 To override any of this, set what you want before the subject is first used. What you set always wins, and so does a registration in your configuration class.
 

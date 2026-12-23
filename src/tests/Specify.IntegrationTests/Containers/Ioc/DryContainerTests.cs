@@ -13,7 +13,8 @@ namespace Specify.IntegrationTests.Containers.Ioc
         [Test]
         public void CanResolve_should_return_true_for_an_unregistered_concrete_class()
         {
-            var sut = CreateSut();
+            // The container of a test, not the application container, which builds nothing that is not registered.
+            var sut = CreateSut().Get<IContainer>();
 
             sut.CanResolve<ConcreteObjectWithNoConstructor>().ShouldBe(true);
             sut.Get<ConcreteObjectWithNoConstructor>().ShouldNotBeNull();

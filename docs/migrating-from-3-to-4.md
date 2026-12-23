@@ -34,7 +34,7 @@ A custom BDDfy humanizer now receives each nesting level of a scenario class sep
 
 ## Concrete classes are built for real
 
-The auto-mocking container used to mock some concrete classes. Now it mocks only interfaces and abstract classes, and builds every concrete class. Real disposable instances are disposed with the test's container.
+The auto-mocking container used to mock some concrete classes. Now it mocks only interfaces and abstract classes, and builds concrete classes for real with a public constructor. A class whose constructors are all private or internal is no longer built, and neither is a mock of an abstract class that has no public or protected parameterless constructor. Real disposable instances are disposed with the test's container.
 
 **What to do:** where a test relied on a mock of a concrete class, set one before the subject is first used:
 
@@ -42,7 +42,7 @@ The auto-mocking container used to mock some concrete classes. Now it mocks only
 SetThe(Substitute.For<Publisher>());
 ```
 
-If a concrete class needs a value type or a `string` in its constructor, set an instance of it.
+If a concrete class has no public constructor, or each of them needs a value type or a `string`, set an instance of it. Do the same for an abstract class that cannot be mocked.
 
 ## Logging
 

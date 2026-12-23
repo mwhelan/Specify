@@ -6,7 +6,9 @@ The auto-mocking container replaced a concrete dependency with a mock unless the
 
 ## Decision
 
-Interfaces and abstract classes are mocked. A concrete class, sealed or not, is built for real, with its constructor parameters filled by the same rule. There is one instance per test. What a test sets always wins. Value types and strings are not supplied.
+Interfaces are mocked, and so are abstract classes with a public or protected parameterless constructor, because a mock is created with no constructor arguments. A concrete class, sealed or not, is built for real by the public constructor with the most parameters that can all be supplied by these rules. What a test sets always wins. Value types and strings are not supplied.
+
+There is one instance per test, however it is first reached. The test's container registers, owns and disposes what it builds automatically; the application container never holds it. Asking whether a type can be supplied, preparing its mocks and building it all use the same constructor.
 
 ## Why
 
@@ -19,4 +21,4 @@ A real concrete class is what production gives the subject, so the test exercise
 
 ## Consequences
 
-A test that wants a mock of a concrete class sets one. A concrete class that needs a primitive or a string must be set. Real disposable instances are disposed with the test's container.
+A test that wants a mock of a concrete class sets one. A concrete class that needs a primitive or a string in every constructor must be set, and so must one with no public constructor. Real disposable instances are disposed with the test's container. The container disposes them itself, because the singleton scope that DryIoc clones for each test shares its list of disposables between tests. A class that the test's own code resolves straight from DryIoc is outside the one-instance rule.

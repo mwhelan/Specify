@@ -1,0 +1,363 @@
+using System;
+using System.Collections.Generic;
+using DryIoc;
+using NUnit.Framework;
+using Shouldly;
+using Specify.Containers;
+using Specify.Exceptions;
+using Specify.Mocks;
+using Specify.Tests.Stubs;
+
+namespace Specify.IntegrationTests.ContainerFors
+{
+    [TestFixture(typeof(NullMockFactory))]
+    [TestFixture(typeof(NSubstituteMockFactory))]
+    [TestFixture(typeof(MoqMockFactory))]
+    [TestFixture(typeof(FakeItEasyMockFactory))]
+    public class PerTestContainerTests<TMockFactory>
+        where TMockFactory : IMockFactory
+    {
+        private static bool Mocking => typeof(TMockFactory) != typeof(NullMockFactory);
+
+        private static Container CreateApplicationContainer()
+        {
+            return new DryContainerFactory().Create(typeof(TMockFactory).Create<IMockFactory>());
+        }
+
+        private static ContainerFor<T> CreateSut<T>(Container application = null) where T : class
+        {
+            return new ContainerFor<T>((application ?? CreateApplicationContainer()).Resolve<IContainer>());
+        }
+
+        [Test]
+        public void Disposing_a_test_container_leaves_what_the_application_container_built_alone()
+        {
+            var application = CreateApplicationContainer();
+            // Without a mocking library the application container cannot build an unregistered class at all.
+            var fromApplication = application.Resolve<DisposableDependency>(IfUnresolved.ReturnDefault);
+            var first = CreateSut<SubjectWithDisposable>(application);
+            var second = CreateSut<SubjectWithDisposable>(application);
+            first.Set<IDisposableUser, DisposableUser>();
+            second.Set<IDisposableUser, DisposableUser>();
+
+            var firstObject = first.Get<IDisposableUser>().Dependency;
+            var secondObject = second.Get<IDisposableUser>().Dependency;
+            first.Dispose();
+            second.Dispose();
+
+            firstObject.ShouldNotBeSameAs(secondObject);
+            firstObject.TimesDisposed.ShouldBe(1);
+            secondObject.TimesDisposed.ShouldBe(1);
+            if (fromApplication != null)
+            {
+                firstObject.ShouldNotBeSameAs(fromApplication);
+                fromApplication.TimesDisposed.ShouldBe(0);
+            }
+        }
+
+        [Test]
+        public void Disposing_a_test_container_that_never_asked_for_a_class_does_not_dispose_the_application_object()
+        {
+            var application = CreateApplicationContainer();
+            var fromApplication = application.Resolve<DisposableDependency>(IfUnresolved.ReturnDefault);
+
+            CreateSut<SubjectWithDisposable>(application).Dispose();
+            CreateSut<SubjectWithDisposable>(application).Dispose();
+
+            (fromApplication?.TimesDisposed ?? 0).ShouldBe(0);
+        }
+
+        [Test]
+        public void The_subject_and_Get_share_one_object_in_either_order()
+        {
+            var before = CreateSut<SubjectWithDisposable>();
+            var direct = before.Get<DisposableDependency>();
+            before.SystemUnderTest.Dependency.ShouldBeSameAs(direct);
+
+            var after = CreateSut<SubjectWithDisposable>();
+            var subject = after.SystemUnderTest;
+            after.Get<DisposableDependency>().ShouldBeSameAs(subject.Dependency);
+        }
+
+        [Test]
+        public void A_type_registered_for_an_interface_and_Get_share_one_object_in_either_order()
+        {
+            var before = CreateSut<SubjectWithDisposable>();
+            before.Set<IDisposableUser, DisposableUser>();
+            var direct = before.Get<DisposableDependency>();
+            before.Get<IDisposableUser>().Dependency.ShouldBeSameAs(direct);
+
+            var after = CreateSut<SubjectWithDisposable>();
+            after.Set<IDisposableUser, DisposableUser>();
+            var throughInterface = after.Get<IDisposableUser>().Dependency;
+            after.Get<DisposableDependency>().ShouldBeSameAs(throughInterface);
+        }
+
+        [Test]
+        public void A_Lazy_dependency_of_the_subject_and_Get_share_one_object_in_either_order()
+        {
+            var before = CreateSut<SubjectWithLazyDisposable>();
+            var direct = before.Get<DisposableDependency>();
+            before.SystemUnderTest.Dependency.Value.ShouldBeSameAs(direct);
+
+            var after = CreateSut<SubjectWithLazyDisposable>();
+            var throughLazy = after.SystemUnderTest.Dependency.Value;
+            after.Get<DisposableDependency>().ShouldBeSameAs(throughLazy);
+        }
+
+        [Test]
+        public void A_Func_dependency_of_the_subject_and_Get_share_one_object_in_either_order()
+        {
+            var before = CreateSut<SubjectWithFuncDisposable>();
+            var direct = before.Get<DisposableDependency>();
+            before.SystemUnderTest.Dependency().ShouldBeSameAs(direct);
+
+            var after = CreateSut<SubjectWithFuncDisposable>();
+            var throughFunc = after.SystemUnderTest.Dependency();
+            after.Get<DisposableDependency>().ShouldBeSameAs(throughFunc);
+        }
+
+        [Test]
+        public void A_requested_wrapper_and_Get_share_one_object_in_either_order()
+        {
+            var before = CreateSut<SubjectWithDisposable>();
+            var direct = before.Get<DisposableDependency>();
+            before.Get<Lazy<DisposableDependency>>().Value.ShouldBeSameAs(direct);
+            before.Get<Func<DisposableDependency>>()().ShouldBeSameAs(direct);
+
+            var lazyFirst = CreateSut<SubjectWithDisposable>();
+            var throughLazy = lazyFirst.Get<Lazy<DisposableDependency>>().Value;
+            lazyFirst.Get<DisposableDependency>().ShouldBeSameAs(throughLazy);
+
+            var funcFirst = CreateSut<SubjectWithDisposable>();
+            var throughFunc = funcFirst.Get<Func<DisposableDependency>>()();
+            funcFirst.Get<DisposableDependency>().ShouldBeSameAs(throughFunc);
+        }
+
+        [Test]
+        public void A_collection_of_interfaces_nobody_supplied_stays_empty()
+        {
+            var sut = CreateSut<SubjectWithCollections>();
+
+            sut.CanResolve<SubjectWithCollections>().ShouldBeTrue();
+
+            sut.SystemUnderTest.Foos.ShouldBeEmpty();
+            sut.SystemUnderTest.MoreFoos.ShouldBeEmpty();
+        }
+
+        [Test]
+        public void A_collection_dependency_holds_the_object_Get_returns()
+        {
+            var sut = CreateSut<SubjectWithCollections>();
+
+            var subject = sut.SystemUnderTest;
+
+            subject.Disposables.ShouldHaveSingleItem().ShouldBeSameAs(sut.Get<DisposableDependency>());
+        }
+
+        [Test]
+        public void A_registered_class_with_a_longer_constructor_that_cannot_be_supplied_uses_one_that_can()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<ClassWithGreedyConstructor>();
+
+            sut.CanResolve<ClassWithGreedyConstructor>().ShouldBeTrue();
+            sut.Get<ClassWithGreedyConstructor>().ShouldNotBeNull();
+        }
+
+        [Test]
+        public void A_longer_constructor_that_cannot_be_supplied_gives_way_to_a_shorter_one_that_can()
+        {
+            var sut = CreateSut<SubjectWithPrimitivesOrInterface>();
+            if (!Mocking)
+            {
+                sut.CanResolve<PrimitivesOrInterface>().ShouldBeFalse();
+                sut.Set<IFoo>(new Foo1());
+            }
+
+            sut.CanResolve<PrimitivesOrInterface>().ShouldBeTrue();
+            sut.CanResolve<SubjectWithPrimitivesOrInterface>().ShouldBeTrue();
+            var subject = sut.SystemUnderTest;
+
+            subject.Dependency.Foo.ShouldNotBeNull();
+            subject.Dependency.Foo.ShouldBeSameAs(sut.Get<IFoo>());
+        }
+
+        [Test]
+        public void A_registered_class_has_the_dependencies_of_the_constructor_that_can_be_supplied()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            if (!Mocking)
+            {
+                sut.Set<IFoo>(new Foo1());
+            }
+
+            sut.Set<IPrimitivesOrInterface, PrimitivesOrInterface>();
+
+            sut.CanResolve<IPrimitivesOrInterface>().ShouldBeTrue();
+            sut.Get<IPrimitivesOrInterface>().Foo.ShouldBeSameAs(sut.Get<IFoo>());
+        }
+
+        [Test]
+        public void The_constructor_with_the_most_parameters_that_can_be_supplied_is_used()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+
+            sut.CanResolve<InterfaceOrNothing>().ShouldBeTrue();
+            var result = sut.Get<InterfaceOrNothing>();
+
+            (result.Foo != null).ShouldBe(Mocking);
+        }
+
+        [Test]
+        public void An_abstract_class_with_no_parameterless_constructor_cannot_be_supplied()
+        {
+            var sut = CreateSut<SubjectWithUnmockableDependency>();
+
+            sut.CanResolve<NeedsAnArgumentToMock>().ShouldBeFalse();
+            sut.CanResolve<SubjectWithUnmockableDependency>().ShouldBeFalse();
+
+            Should.Throw<InterfaceResolutionException>(() => sut.Get<NeedsAnArgumentToMock>())
+                .Message.ShouldContain(typeof(NeedsAnArgumentToMock).FullName);
+            Should.Throw<InterfaceResolutionException>(() => { var _ = sut.SystemUnderTest; })
+                .Message.ShouldContain(typeof(NeedsAnArgumentToMock).FullName);
+        }
+
+        [Test]
+        public void A_class_that_could_use_an_unsuppliable_abstract_class_falls_back_to_another_constructor()
+        {
+            var sut = CreateSut<SubjectWithFallbackFromUnmockable>();
+
+            sut.CanResolve<FallbackFromUnmockable>().ShouldBeTrue();
+
+            sut.SystemUnderTest.Dependency.Value.ShouldBeNull();
+            sut.Get<FallbackFromUnmockable>().ShouldBeSameAs(sut.SystemUnderTest.Dependency);
+        }
+    }
+
+    public class DisposableDependency : IDisposable
+    {
+        public int TimesDisposed { get; private set; }
+
+        public void Dispose() => TimesDisposed++;
+    }
+
+    public interface IDisposableUser
+    {
+        DisposableDependency Dependency { get; }
+    }
+
+    public class DisposableUser : IDisposableUser
+    {
+        public DisposableUser(DisposableDependency dependency) => Dependency = dependency;
+
+        public DisposableDependency Dependency { get; }
+    }
+
+    public class SubjectWithDisposable
+    {
+        public SubjectWithDisposable(DisposableDependency dependency) => Dependency = dependency;
+
+        public DisposableDependency Dependency { get; }
+    }
+
+    public class SubjectWithLazyDisposable
+    {
+        public SubjectWithLazyDisposable(Lazy<DisposableDependency> dependency) => Dependency = dependency;
+
+        public Lazy<DisposableDependency> Dependency { get; }
+    }
+
+    public class SubjectWithFuncDisposable
+    {
+        public SubjectWithFuncDisposable(Func<DisposableDependency> dependency) => Dependency = dependency;
+
+        public Func<DisposableDependency> Dependency { get; }
+    }
+
+    public class SubjectWithCollections
+    {
+        public SubjectWithCollections(IEnumerable<IFoo> foos, IFoo[] moreFoos,
+            IEnumerable<DisposableDependency> disposables)
+        {
+            Foos = foos;
+            MoreFoos = moreFoos;
+            Disposables = disposables;
+        }
+
+        public IEnumerable<IFoo> Foos { get; }
+        public IFoo[] MoreFoos { get; }
+        public IEnumerable<DisposableDependency> Disposables { get; }
+    }
+
+    public class Foo1 : IFoo
+    {
+        public string Bar => "one";
+    }
+
+    public interface IPrimitivesOrInterface
+    {
+        IFoo Foo { get; }
+    }
+
+    public class PrimitivesOrInterface : IPrimitivesOrInterface
+    {
+        public PrimitivesOrInterface(string name, int count)
+        {
+        }
+
+        public PrimitivesOrInterface(IFoo foo) => Foo = foo;
+
+        public IFoo Foo { get; }
+    }
+
+    public class SubjectWithPrimitivesOrInterface
+    {
+        public SubjectWithPrimitivesOrInterface(PrimitivesOrInterface dependency) => Dependency = dependency;
+
+        public PrimitivesOrInterface Dependency { get; }
+    }
+
+    public class InterfaceOrNothing
+    {
+        public InterfaceOrNothing()
+        {
+        }
+
+        public InterfaceOrNothing(IFoo foo) => Foo = foo;
+
+        public IFoo Foo { get; }
+    }
+
+    public abstract class NeedsAnArgumentToMock
+    {
+        protected NeedsAnArgumentToMock(int value)
+        {
+        }
+    }
+
+    public class SubjectWithUnmockableDependency
+    {
+        public SubjectWithUnmockableDependency(NeedsAnArgumentToMock dependency)
+        {
+        }
+    }
+
+    public class FallbackFromUnmockable
+    {
+        public FallbackFromUnmockable()
+        {
+        }
+
+        public FallbackFromUnmockable(NeedsAnArgumentToMock value) => Value = value;
+
+        public NeedsAnArgumentToMock Value { get; }
+    }
+
+    public class SubjectWithFallbackFromUnmockable
+    {
+        public SubjectWithFallbackFromUnmockable(FallbackFromUnmockable dependency) => Dependency = dependency;
+
+        public FallbackFromUnmockable Dependency { get; }
+    }
+}

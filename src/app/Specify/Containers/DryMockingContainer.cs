@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using DryIoc;
 using Specify.Mocks;
 
 namespace Specify.Containers
@@ -26,14 +24,15 @@ namespace Specify.Containers
         }
 
         /// <summary>
-        /// Determines whether <see cref="DryContainer.Get(Type, string)"/> would succeed for the type. Interfaces and
-        /// abstract classes can always be supplied, as mocks. A concrete class can be if its constructor parameters can.
+        /// Determines whether <see cref="DryContainer.Get(Type, string)"/> would succeed for the type. Interfaces can
+        /// be supplied as mocks, and so can abstract classes with a public or protected parameterless constructor.
+        /// A concrete class can be supplied if the parameters of one of its public constructors can.
         /// </summary>
         /// <param name="type">The type.</param>
         /// <returns><c>true</c> if an instance of the type can be supplied; otherwise, <c>false</c>.</returns>
         public override bool CanResolve(Type type)
         {
-            return CanSupply(type, new HashSet<Type>());
+            return base.CanResolve(type);
         }
 
         /// <inheritdoc />
@@ -47,37 +46,14 @@ namespace Specify.Containers
             return base.Get(serviceType, key);
         }
 
+        private protected override bool CanMock(Type serviceType)
+        {
+            return serviceType.CanBeMocked();
+        }
+
         private protected override void SupplyMissingAbstraction(Type serviceType)
         {
             RegisterAutomatically(serviceType, _mockFactory.CreateMock(serviceType));
-        }
-
-        // Answers what Get would do, without creating or registering anything.
-        private bool CanSupply(Type type, HashSet<Type> path)
-        {
-            if (base.CanResolve(type))
-            {
-                return true;
-            }
-
-            if (type.IsMockable())
-            {
-                return !HasRegistrationForUnkeyedRequest(type);
-            }
-
-            if (!type.IsBuildableClass() || !path.Add(type))
-            {
-                return false;
-            }
-
-            var registeredByGet = type.GreediestConstructor()?.GetParameters().Select(x => x.ParameterType).ToList()
-                                  ?? new List<Type>();
-            var canSupply = type.GetConstructors().Any(constructor => constructor.GetParameters()
-                .All(x => registeredByGet.Contains(x.ParameterType)
-                    ? CanSupply(x.ParameterType, path)
-                    : base.CanResolve(x.ParameterType)));
-            path.Remove(type);
-            return canSupply;
         }
 
         /// <inheritdoc />

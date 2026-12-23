@@ -6,7 +6,7 @@ A test project that referenced no mocking library could not run a single scenari
 
 ## Decision
 
-Concrete classes are built for real, by the same rule as with a mocking library. An interface or abstract class that nobody supplied stops the test with a message naming it, the subject, the ways out and the configuration in use.
+Concrete classes are built for real, by the same rule as with a mocking library, with no interface or abstract class treated as mockable. An interface or abstract class that nobody supplied stops the test with a message naming it, the subject, the ways out and the configuration in use.
 
 ## Why
 

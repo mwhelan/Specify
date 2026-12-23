@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using DryIoc;
 
 namespace Specify.Containers
@@ -10,8 +12,15 @@ namespace Specify.Containers
     /// </summary>
     public class DryContainer : IContainer, IExplainResolutionFailures
     {
-        private readonly HashSet<Type> _registeredAutomatically = new HashSet<Type>();
+        // What this container registered itself, with the constructor it chose for a concrete class.
+        private readonly Dictionary<Type, ConstructorInfo> _registeredAutomatically =
+            new Dictionary<Type, ConstructorInfo>();
         private readonly HashSet<Type> _instancesSetByUser = new HashSet<Type>();
+
+        // The concrete classes this container has built. It disposes them itself: a child's DryIoc singleton scope
+        // shares its list of disposables with the other children of the same application container.
+        private readonly Dictionary<Type, object> _built = new Dictionary<Type, object>();
+        private readonly Stack<IDisposable> _owned = new Stack<IDisposable>();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="DryContainer"/> class.
@@ -28,8 +37,8 @@ namespace Specify.Containers
         public DryIoc.IContainer Container { get; }
 
         /// <summary>
-        /// True for the container of a single test, which keeps one instance of each concrete class it is asked for.
-        /// False for the application container, so that nothing is shared between tests by being asked for there.
+        /// True for the container of a single test, which builds concrete classes, owns them and keeps one instance of
+        /// each. False for the application container, so that nothing is shared between tests by being asked for there.
         /// </summary>
         internal bool RegistersConcreteClasses { get; set; }
 
@@ -54,9 +63,9 @@ namespace Specify.Containers
         {
             Container.RegisterDelegate(_ => valueToSet, Reuse.Singleton, ifAlreadyRegistered: IfAlreadyRegistered.Replace,
                 serviceKey:key);
-            OnRegisteredByUser(typeof(T));
             if (key == null)
             {
+                OnRegisteredByUser(typeof(T));
                 _instancesSetByUser.Add(typeof(T));
             }
             return valueToSet;
@@ -115,9 +124,9 @@ namespace Specify.Containers
         /// <inheritdoc />
         public virtual object Get(Type serviceType, string key = null)
         {
-            if (RegistersConcreteClasses && !_registeredAutomatically.Contains(serviceType))
+            if (RegistersConcreteClasses)
             {
-                RegisterIfNecessary(serviceType, new HashSet<Type>());
+                Prepare(serviceType, new HashSet<Type>());
             }
 
             if (key == null)
@@ -139,57 +148,229 @@ namespace Specify.Containers
         /// <inheritdoc />
         public virtual bool CanResolve(Type type)
         {
-            // This is the preferred approach as it doesn't actually resolve the item from the container
-            var isResolvable = Container.Resolve<Func<object>>(requiredServiceType: type, ifUnresolved: IfUnresolved.ReturnDefault) != null;
-            return isResolvable;
+            if (RegistersConcreteClasses)
+            {
+                return CanSupply(type, new HashSet<Type>());
+            }
+
+            return ContainerCanResolve(type);
         }
 
-        // Registers what is needed to supply the type: a registration for an unregistered concrete class, so that
-        // there is one instance of it per container, and whatever its constructor parameters need by the same rule.
-        private void RegisterIfNecessary(Type serviceType, HashSet<Type> visited)
+        private bool ContainerCanResolve(Type type)
         {
-            if (!visited.Add(serviceType) || _instancesSetByUser.Contains(serviceType))
+            // This is the preferred approach as it doesn't actually resolve the item from the container
+            return Container.Resolve<Func<object>>(requiredServiceType: type, ifUnresolved: IfUnresolved.ReturnDefault) != null;
+        }
+
+        // Answers what Get would do in the container of a test, without creating or registering anything.
+        private bool CanSupply(Type type, HashSet<Type> path)
+        {
+            if (_instancesSetByUser.Contains(type))
             {
-                return;
+                return true;
             }
 
-            if (serviceType.IsMockable())
+            // A collection can always be supplied: it is empty when there is nothing to put in it.
+            if (IsCollectionOfServices(type))
             {
-                if (!HasRegistrationForUnkeyedRequest(serviceType))
+                return true;
+            }
+
+            var wrapped = WrappedType(type);
+            if (wrapped != null)
+            {
+                return CanSupply(wrapped, path);
+            }
+
+            if (!_registeredAutomatically.ContainsKey(type) && HasRegistrationForUnkeyedRequest(type))
+            {
+                var implementation = RegisteredImplementationOf(type);
+                if (implementation == null || implementation.GetConstructors().Length == 0)
                 {
-                    SupplyMissingAbstraction(serviceType);
+                    return ContainerCanResolve(type);
                 }
-                return;
+
+                return CanBuild(implementation, path);
             }
 
-            if (!serviceType.IsBuildableClass())
+            if (type.IsMockable())
+            {
+                return CanMock(type);
+            }
+
+            return type.IsBuildableClass() && CanBuild(type, path);
+        }
+
+        private bool CanBuild(Type implementationType, HashSet<Type> path)
+        {
+            return ChooseConstructor(implementationType, path) != null;
+        }
+
+        // The public constructor with the most parameters among those whose parameters can all be supplied.
+        private ConstructorInfo ChooseConstructor(Type type, HashSet<Type> path)
+        {
+            if (!path.Add(type))
+            {
+                return null;
+            }
+
+            var chosen = type.GetConstructors()
+                .OrderByDescending(x => x.GetParameters().Length)
+                .FirstOrDefault(x => x.GetParameters().All(p => CanSupply(p.ParameterType, path)));
+            path.Remove(type);
+            return chosen;
+        }
+
+        // Registers in this container everything needed to supply the type, so that each concrete class has one
+        // registration, and one instance, however it is first reached.
+        private void Prepare(Type type, HashSet<Type> visited)
+        {
+            if (!visited.Add(type) || _instancesSetByUser.Contains(type))
             {
                 return;
             }
 
-            var constructor = serviceType.GreediestConstructor();
+            var wrapped = WrappedType(type);
+            if (wrapped != null)
+            {
+                // Only classes go into a collection: an interface nobody supplied leaves it empty.
+                if (!IsCollectionOfServices(type) || wrapped.IsBuildableClass())
+                {
+                    Prepare(wrapped, visited);
+                }
+
+                return;
+            }
+
+            if (_registeredAutomatically.TryGetValue(type, out var registeredConstructor))
+            {
+                PrepareParameters(registeredConstructor, visited);
+            }
+            else if (HasRegistrationForUnkeyedRequest(type))
+            {
+                var implementation = RegisteredImplementationOf(type);
+                if (implementation != null)
+                {
+                    PrepareParameters(ChooseConstructor(implementation, new HashSet<Type>()), visited);
+                }
+            }
+            else if (type.IsMockable())
+            {
+                if (CanMock(type))
+                {
+                    SupplyMissingAbstraction(type);
+                }
+            }
+            else if (type.IsBuildableClass())
+            {
+                RegisterConcreteClass(type, visited);
+            }
+        }
+
+        private void RegisterConcreteClass(Type type, HashSet<Type> visited)
+        {
+            var constructor = ChooseConstructor(type, new HashSet<Type>());
+            if (constructor != null)
+            {
+                Container.RegisterDelegate(type, resolver => BuildOnce(type, constructor, resolver));
+                _registeredAutomatically[type] = constructor;
+                PrepareParameters(constructor, visited);
+            }
+            else if (type.GetConstructors().Length == 0)
+            {
+                // The mocking rules would otherwise let DryIoc build it with a constructor that is not public.
+                Container.RegisterDelegate(type,
+                    _ => throw new InvalidOperationException($"{type.FullName} has no public constructor."));
+                _registeredAutomatically[type] = null;
+            }
+            else
+            {
+                // Left unregistered, so that it is looked at again if the test sets what is missing.
+                PrepareParameters(type.GreediestConstructor(), visited);
+            }
+        }
+
+        private object BuildOnce(Type type, ConstructorInfo constructor, IResolver resolver)
+        {
+            lock (_built)
+            {
+                if (_built.TryGetValue(type, out var existing))
+                {
+                    return existing;
+                }
+
+                var arguments = constructor.GetParameters().Select(x => resolver.Resolve(x.ParameterType)).ToArray();
+                var instance = Invoke(constructor, arguments);
+                _built.Add(type, instance);
+                if (instance is IDisposable disposable)
+                {
+                    _owned.Push(disposable);
+                }
+
+                return instance;
+            }
+        }
+
+        private static object Invoke(ConstructorInfo constructor, object[] arguments)
+        {
+            try
+            {
+                return constructor.Invoke(arguments);
+            }
+            catch (TargetInvocationException ex) when (ex.InnerException != null)
+            {
+                ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+                throw;
+            }
+        }
+
+        private void PrepareParameters(ConstructorInfo constructor, HashSet<Type> visited)
+        {
             if (constructor == null)
             {
                 return;
             }
 
-            if (!HasRegistrationForUnkeyedRequest(serviceType))
+            foreach (var parameter in constructor.GetParameters())
             {
-                Container.Register(serviceType, Reuse.Singleton);
-                _registeredAutomatically.Add(serviceType);
-            }
-
-            foreach (var parameterInfo in constructor.GetParameters())
-            {
-                if (!HasRegistrationForUnkeyedRequest(parameterInfo.ParameterType))
-                {
-                    RegisterIfNecessary(parameterInfo.ParameterType, visited);
-                }
+                Prepare(parameter.ParameterType, visited);
             }
         }
 
+        // The type inside a wrapper such as Lazy<T> or Func<T>, or inside a collection.
+        private Type WrappedType(Type type)
+        {
+            if (type.IsArray)
+            {
+                return type.GetElementType();
+            }
+
+            return IsGenericWrapper(type) ? type.GenericTypeArguments.Last() : null;
+        }
+
+        private bool IsGenericWrapper(Type type)
+        {
+            return type.IsConstructedGenericType
+                   && Container.IsRegistered(type.GetGenericTypeDefinition(), factoryType: FactoryType.Wrapper);
+        }
+
+        // An array, or a collection interface such as IEnumerable<T> that DryIoc fills itself.
+        private bool IsCollectionOfServices(Type type)
+        {
+            return type.IsArray || (type.IsCollection() && IsGenericWrapper(type));
+        }
+
         /// <summary>
-        /// Called for an unregistered interface or abstract class. There is nothing to supply without a mocking library.
+        /// Whether a stand-in can be supplied for an unregistered interface or abstract class.
+        /// </summary>
+        /// <param name="serviceType">The interface or abstract class.</param>
+        private protected virtual bool CanMock(Type serviceType)
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// Called for an unregistered interface or abstract class that <see cref="CanMock"/> accepts.
         /// </summary>
         /// <param name="serviceType">The interface or abstract class.</param>
         private protected virtual void SupplyMissingAbstraction(Type serviceType)
@@ -199,7 +380,7 @@ namespace Specify.Containers
         private protected void RegisterAutomatically(Type serviceType, object instance)
         {
             Container.RegisterDelegate(serviceType, _ => instance, ifAlreadyRegistered: IfAlreadyRegistered.Replace);
-            _registeredAutomatically.Add(serviceType);
+            _registeredAutomatically[serviceType] = null;
         }
 
         private protected bool HasRegistrationForUnkeyedRequest(Type type)
@@ -230,7 +411,10 @@ namespace Specify.Containers
 
             if (implementationType.IsBuildableClass() && path.Add(implementationType))
             {
-                var constructor = implementationType.GreediestConstructor();
+                // A class with a constructor that can be supplied is not itself the gap.
+                var constructor = CanBuild(implementationType, new HashSet<Type>())
+                    ? null
+                    : implementationType.GreediestConstructor();
                 var parameter = constructor?.GetParameters().FirstOrDefault(x => !CanResolve(x.ParameterType));
                 if (parameter != null)
                 {
@@ -245,13 +429,36 @@ namespace Specify.Containers
         {
             return Container.GetServiceRegistrations()
                 .Where(x => x.ServiceType == serviceType && !(x.OptionalServiceKey is string))
-                .Select(x => x.Factory.ImplementationType)
-                .FirstOrDefault(x => x != null);
+                .Select(x => x.Factory)
+                .OfType<ReflectionFactory>()
+                .Select(x => x.ImplementationType)
+                .FirstOrDefault(x => x != null)
+                   ?? RegisteredOpenGenericImplementationOf(serviceType);
+        }
+
+        private Type RegisteredOpenGenericImplementationOf(Type serviceType)
+        {
+            if (!serviceType.IsConstructedGenericType)
+            {
+                return null;
+            }
+
+            var open = RegisteredImplementationOf(serviceType.GetGenericTypeDefinition());
+            return open != null && open.IsGenericTypeDefinition
+                                && open.GetGenericArguments().Length == serviceType.GenericTypeArguments.Length
+                ? open.MakeGenericType(serviceType.GenericTypeArguments)
+                : null;
         }
 
         /// <inheritdoc />
         public void Dispose()
         {
+            // Newest first, so that an object is disposed before the ones it depends on.
+            while (_owned.Count > 0)
+            {
+                _owned.Pop().Dispose();
+            }
+
             Container.Dispose();
         }
     }

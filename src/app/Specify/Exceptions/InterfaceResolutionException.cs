@@ -73,7 +73,7 @@ namespace Specify.Exceptions
             sb.AppendLine("Ways to resolve this exception:");
             sb.AppendLine($"1. Set an instance of {missing.FullName} in the test before the subject is first used.");
             sb.AppendLine("2. Register an implementation of it in the project's configuration class.");
-            if (missing.IsMockable() && !IsMockingLibraryInUse())
+            if (missing.CanBeMocked() && !IsMockingLibraryInUse())
             {
                 sb.AppendLine("3. Install a mocking library (NSubstitute, Moq or FakeItEasy) so Specify can supply a mock.");
             }
