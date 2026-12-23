@@ -1,6 +1,4 @@
-﻿using System.Linq;
-using Specify.lib;
-using Autofac;
+﻿using Autofac;
 using Autofac.Features.ResolveAnything;
 using Microsoft.Extensions.Logging;
 using Specify.Mocks;
@@ -9,7 +7,7 @@ namespace Specify.Autofac
 {
     public static class ContainerBuilderExtensions
     {
-        public static void RegisterSpecify(this ContainerBuilder builder, IMockFactory mockFactory = null, bool registerScenarios = true)
+        public static void RegisterSpecify(this ContainerBuilder builder, IMockFactory mockFactory = null)
         {
             if (builder == null)
             {
@@ -21,20 +19,7 @@ namespace Specify.Autofac
                 mockFactory = new NullMockFactory();
             }
 
-            if (registerScenarios)
-            {
-                RegisterScenarios(builder);
-            }
             RegisterScenarioContainer(builder, mockFactory);
-        }
-
-        private static void RegisterScenarios(ContainerBuilder builder)
-        {
-            var assemblies = AssemblyTypeResolver.GetAllAssembliesFromAppDomain().ToArray();
-            builder.RegisterAssemblyTypes(assemblies)
-                .AsClosedTypesOf(typeof(ScenarioFor<>));
-            builder.RegisterAssemblyTypes(assemblies)
-                .AsClosedTypesOf(typeof(ScenarioFor<,>));
         }
 
         private static void RegisterScenarioContainer(ContainerBuilder builder, IMockFactory mockFactory)

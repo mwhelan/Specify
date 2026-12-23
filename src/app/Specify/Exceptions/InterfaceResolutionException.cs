@@ -95,7 +95,7 @@ namespace Specify.Exceptions
         {
             try
             {
-                var configurations = StartedConfigurations.All();
+                var configurations = ConfigurationRegistry.Shared.All();
                 return configurations.Any() && configurations.All(x => !(x.MockFactory is NullMockFactory));
             }
             catch (Exception)
@@ -110,7 +110,7 @@ namespace Specify.Exceptions
             sb.AppendLine("Specify is currently configured with these settings:");
             try
             {
-                var configurations = StartedConfigurations.All();
+                var configurations = ConfigurationRegistry.Shared.All();
                 if (!configurations.Any())
                 {
                     sb.AppendLine("- not started");

@@ -14,7 +14,7 @@ namespace Specify
         /// </summary>
         public void BaseSetup()
         {
-            Container = new AutoMockerFor<TSut>();
+            Container = new AutoMockerFor<TSut>(GetType().Assembly);
         }
 
         /// <summary>
@@ -22,6 +22,12 @@ namespace Specify
         /// </summary>
         public void BaseTearDown()
         {
+            if (Container == null)
+            {
+                // Set up failed, and that failure is the one to report.
+                return;
+            }
+
             SUT = null;
             Container.Dispose();
         }

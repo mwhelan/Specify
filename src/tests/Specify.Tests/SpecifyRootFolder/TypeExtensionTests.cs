@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Shouldly;
-using Specify.Configuration.Scanners;
+using Specify.Configuration;
 using Specify.Tests.Stubs;
 
 namespace Specify.Tests.SpecifyRootFolder
@@ -41,14 +41,14 @@ namespace Specify.Tests.SpecifyRootFolder
             typeof(IDependency1)
                 .IsConcreteTypeOf<IDependency1>()
                 .ShouldBeFalse();
-            typeof(ConfigScanner)
-                .IsConcreteTypeOf<ConfigScanner>()
+            typeof(BootstrapperBase)
+                .IsConcreteTypeOf<BootstrapperBase>()
                 .ShouldBeFalse();
             typeof(IDependency1)
                 .IsConcreteTypeOf(typeof(IDependency1))
                 .ShouldBeFalse();
-            typeof(ConfigScanner)
-                .IsConcreteTypeOf(typeof(ConfigScanner))
+            typeof(BootstrapperBase)
+                .IsConcreteTypeOf(typeof(BootstrapperBase))
                 .ShouldBeFalse();
         }
 

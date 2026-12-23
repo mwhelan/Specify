@@ -1,30 +1,60 @@
-﻿using System;
+﻿using System.Collections.Concurrent;
+using System.Reflection;
+using System.Runtime.Loader;
+using System.Threading;
 using Specify.Configuration;
-using Specify.Configuration.Scanners;
-using Microsoft.Extensions.Logging;
 
 namespace Specify
 {
+    /// <summary>
+    /// Starts Specify, lazily and once for each test assembly, and runs scenarios.
+    /// </summary>
     public static class Host
     {
-        public static readonly IBootstrapSpecify Configuration;
-        private static readonly ScenarioRunner _scenarioRunner;
+        private static readonly ConcurrentDictionary<Assembly, TestAssemblyStartup> Startups =
+            new ConcurrentDictionary<Assembly, TestAssemblyStartup>();
+
+        private static int _unloadingHooked;
+
+        /// <summary>
+        /// The configuration of the test assembly that Specify has started. Reading it does not start Specify.
+        /// </summary>
+        /// <exception cref="System.InvalidOperationException">
+        /// Specify has not started, or it has started for more than one test assembly.
+        /// </exception>
+        public static IBootstrapSpecify Configuration => ConfigurationRegistry.Shared.Single();
 
         internal static void Specify<TSut>(IScenario<TSut> testObject, string scenarioTitle = null) where TSut : class
         {
-            _scenarioRunner.Execute(testObject, scenarioTitle);
+            Start(testObject.GetType().Assembly).Execute(testObject, scenarioTitle);
         }
 
-        static Host()
+        internal static ScenarioRunner Start(Assembly testAssembly)
         {
-            "Host".Log().LogDebug("Registering System.Runtime.Loader.AssemblyLoadContext Unloading event");
-            System.Runtime.Loader.AssemblyLoadContext.Default.Unloading += context => _scenarioRunner.AfterAllScenarios(); 
+            HookUnloading();
+            return Startups
+                .GetOrAdd(testAssembly, assembly => new TestAssemblyStartup(
+                    assembly.GetName().Name, assembly.GetExportedTypes, ConfigurationRegistry.Shared))
+                .Runner;
+        }
 
-            var scanner = ConfigScannerFactory.SelectScanner();
-            Configuration = scanner.GetConfiguration();
+        private static void HookUnloading()
+        {
+            if (Interlocked.Exchange(ref _unloadingHooked, 1) == 0)
+            {
+                AssemblyLoadContext.Default.Unloading += context => AfterAllScenarios();
+            }
+        }
 
-            _scenarioRunner = new ScenarioRunner(Configuration, new BddfyTestEngine());
-            _scenarioRunner.BeforeAllScenarios(() => StartedConfigurations.Add(Configuration));
+        private static void AfterAllScenarios()
+        {
+            foreach (var startup in Startups.Values)
+            {
+                if (startup.HasStarted)
+                {
+                    startup.Runner.AfterAllScenarios();
+                }
+            }
         }
     }
 }

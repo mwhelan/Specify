@@ -6,7 +6,7 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
     {
         protected override ContainerFor<T> CreateSut<T>()
         {
-            return new AutoMockerFor<T>();
+            return new AutoMockerFor<T>(GetType().Assembly);
         }
     }
 
@@ -14,7 +14,7 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
     {
         protected override ContainerFor<T> CreateSut<T>()
         {
-            return new AutoMockerFor<T>();
+            return new AutoMockerFor<T>(GetType().Assembly);
         }
     }
 }

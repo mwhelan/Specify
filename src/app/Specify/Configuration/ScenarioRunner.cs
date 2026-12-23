@@ -42,6 +42,11 @@ namespace Specify.Configuration
         {
             this.Log().LogDebug("AfterAllScenarios");
 
+            if (_actions == null)
+            {
+                return;
+            }
+
             foreach (var action in _actions.OrderByDescending(x => x.Order))
             {
                 this.Log().LogDebug("Executing {PerApplicationAction} PerApplication After action", action.GetType().Name);

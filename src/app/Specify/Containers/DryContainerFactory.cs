@@ -1,7 +1,5 @@
-﻿using System.Linq;
-using DryIoc;
+﻿using DryIoc;
 using Microsoft.Extensions.Logging;
-using Specify.lib;
 using Specify.Mocks;
 
 namespace Specify.Containers
@@ -21,7 +19,6 @@ namespace Specify.Containers
                 .WithoutThrowOnRegisteringDisposableTransient()
                 .With(FactoryMethod.ConstructorWithResolvableArguments)); // handle multiple constructors
 
-            RegisterScenarios(container);
             RegisterScenarioContainer(container, mockFactory);
             return container;
         }
@@ -34,19 +31,6 @@ namespace Specify.Containers
                 RegistrySharing.CloneAndDropCache,
                 parent.SingletonScope.Clone());
             return child;
-        }
-
-        private void RegisterScenarios(Container container)
-        {
-            var scenarioTypes = AssemblyTypeResolver
-                .GetAllTypesFromAppDomain()
-                .Where(type => type.IsScenario())
-                .ToList();
-
-            scenarioTypes.Each(scenario => 
-                container.Register(typeof(IScenario), scenario, Reuse.Scoped));
-
-            this.Log().LogDebug("Registered {RegisteredScenarioCount} Scenarios", scenarioTypes.Count);
         }
 
         private void RegisterScenarioContainer(Container container, IMockFactory mockFactory)

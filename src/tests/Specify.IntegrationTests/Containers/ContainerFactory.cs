@@ -15,7 +15,7 @@ namespace Specify.IntegrationTests.Containers
 
             var mockFactoryInstance = typeof(TMockFactory).Create<IMockFactory>();
             var builder = new ContainerBuilder();
-            builder.RegisterSpecify(mockFactoryInstance, false);
+            builder.RegisterSpecify(mockFactoryInstance);
             action(builder);
             var container = builder.Build();
 

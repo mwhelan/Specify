@@ -16,10 +16,9 @@ namespace Specify.Tests.SpecifyRootFolder
         [SetUp]
         public void StartSpecify()
         {
-            // The exceptions read Specify's configuration while they build their messages, which starts
-            // Specify the first time and gives the gateway the start-up bootstrapper's logger factory.
-            // Start it before each test connects its own factory.
-            Host.Configuration.Should().NotBeNull();
+            // Starting Specify gives the gateway the start-up bootstrapper's logger factory, so start it
+            // before each test connects its own factory.
+            Host.Start(GetType().Assembly).Should().NotBeNull();
         }
 
         [Test]
