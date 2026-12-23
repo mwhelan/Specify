@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using DryIoc;
 using Specify.Mocks;
 
@@ -8,10 +9,11 @@ namespace Specify.Containers
     /// <summary>
     /// Adapter for the DryIoc container with auto mocking using the specified mocking provider.
     /// </summary>
-    public class DryMockingContainer : DryContainer, IMockDependencies
+    public class DryMockingContainer : DryContainer
     {
         private readonly IMockFactory _mockFactory;
-        private readonly HashSet<Type> _autoMocked = new HashSet<Type>();
+        private readonly HashSet<Type> _registeredAutomatically = new HashSet<Type>();
+        private readonly HashSet<Type> _instancesSetByUser = new HashSet<Type>();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="DryMockingContainer"/> class.
@@ -24,24 +26,28 @@ namespace Specify.Containers
             _mockFactory = mockFactory;
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// Determines whether <see cref="Get(Type, string)"/> would succeed for the type. Interfaces and abstract
+        /// classes can always be supplied, as mocks. A concrete class can be supplied if its constructor parameters can.
+        /// </summary>
+        /// <param name="type">The type.</param>
+        /// <returns><c>true</c> if an instance of the type can be supplied; otherwise, <c>false</c>.</returns>
         public override bool CanResolve(Type type)
         {
-            var canResolve = type.CanBeResolvedUsingContainer(x => x.IsInterface() || base.CanResolve(x), false);
-            return canResolve;
+            return CanSupply(type, new HashSet<Type>());
         }
 
         /// <inheritdoc />
         public override object Get(Type serviceType, string key = null)
         {
-            if (serviceType.IsCollection())
+            if (serviceType.IsCollection() && !serviceType.IsBuildableClass())
             {
                 return GetMultiple(serviceType);
             }
 
-            if (!_autoMocked.Contains(serviceType))
+            if (!_registeredAutomatically.Contains(serviceType))
             {
-                RegisterMocksIfNecessary(serviceType);
+                RegisterIfNecessary(serviceType, new HashSet<Type>());
             }
 
             return base.Get(serviceType, key);
@@ -49,43 +55,85 @@ namespace Specify.Containers
 
         private protected override void OnRegisteredByUser(Type serviceType)
         {
-            _autoMocked.Remove(serviceType);
+            _registeredAutomatically.Remove(serviceType);
+            _instancesSetByUser.Remove(serviceType);
         }
 
-        private void RegisterMocksIfNecessary(Type serviceType)
+        private protected override void OnInstanceSetByUser(Type serviceType)
         {
-            if (serviceType.IsInterface())
+            _instancesSetByUser.Add(serviceType);
+        }
+
+        // Registers what is needed to supply the type: a mock for an unregistered interface or abstract class,
+        // and a registration for an unregistered concrete class so that there is one instance of it per container.
+        private void RegisterIfNecessary(Type serviceType, HashSet<Type> visited)
+        {
+            if (!visited.Add(serviceType) || _instancesSetByUser.Contains(serviceType))
+            {
+                return;
+            }
+
+            if (serviceType.IsMockable())
             {
                 if (!HasRegistrationForUnkeyedRequest(serviceType))
                 {
                     RegisterMock(serviceType);
                 }
+                return;
             }
 
-            if (serviceType.IsClass())
+            if (!serviceType.IsBuildableClass())
             {
-                var constructor = serviceType.GreediestConstructor();
+                return;
+            }
 
-                if (constructor == null)
-                {
-                    return;
-                }
+            var constructor = serviceType.GreediestConstructor();
+            if (constructor == null)
+            {
+                return;
+            }
 
-                foreach (var parameterInfo in constructor.GetParameters())
+            if (!HasRegistrationForUnkeyedRequest(serviceType))
+            {
+                Container.Register(serviceType, Reuse.Singleton);
+                _registeredAutomatically.Add(serviceType);
+            }
+
+            foreach (var parameterInfo in constructor.GetParameters())
+            {
+                if (!HasRegistrationForUnkeyedRequest(parameterInfo.ParameterType))
                 {
-                    if (!HasRegistrationForUnkeyedRequest(parameterInfo.ParameterType))
-                    {
-                        if (parameterInfo.ParameterType.IsSealed())
-                        {
-                            RegisterMocksIfNecessary(parameterInfo.ParameterType);
-                        }
-                        else
-                        {
-                            RegisterMock(parameterInfo.ParameterType);
-                        }
-                    }
+                    RegisterIfNecessary(parameterInfo.ParameterType, visited);
                 }
             }
+        }
+
+        // Answers what Get would do, without creating or registering anything.
+        private bool CanSupply(Type type, HashSet<Type> path)
+        {
+            if (base.CanResolve(type))
+            {
+                return true;
+            }
+
+            if (type.IsMockable())
+            {
+                return !HasRegistrationForUnkeyedRequest(type);
+            }
+
+            if (!type.IsBuildableClass() || !path.Add(type))
+            {
+                return false;
+            }
+
+            var registeredByGet = type.GreediestConstructor()?.GetParameters().Select(x => x.ParameterType).ToList()
+                                  ?? new List<Type>();
+            var canSupply = type.GetConstructors().Any(constructor => constructor.GetParameters()
+                .All(x => registeredByGet.Contains(x.ParameterType)
+                    ? CanSupply(x.ParameterType, path)
+                    : base.CanResolve(x.ParameterType)));
+            path.Remove(type);
+            return canSupply;
         }
 
         /// <inheritdoc />
@@ -97,20 +145,6 @@ namespace Specify.Containers
                     $"Only IEnumerable<T> types can be passed to the GetMultiple method.  {baseType.AssemblyQualifiedName} is invalid");
             }
             return base.GetMultiple(baseType);
-        }
-
-        /// <inheritdoc />
-        void IMockDependencies.MockIfUnregistered(Type dependencyType)
-        {
-            if (dependencyType.IsCollection()
-                || dependencyType.IsSealed()
-                || dependencyType.IsValueType
-                || HasRegistrationForUnkeyedRequest(dependencyType))
-            {
-                return;
-            }
-
-            RegisterMock(dependencyType);
         }
 
         private bool HasRegistrationForUnkeyedRequest(Type type)
@@ -126,7 +160,7 @@ namespace Specify.Containers
         {
             var mockInstance = _mockFactory.CreateMock(serviceType);
             Container.RegisterDelegate(serviceType, _ => mockInstance, ifAlreadyRegistered: IfAlreadyRegistered.Replace);
-            _autoMocked.Add(serviceType);
+            _registeredAutomatically.Add(serviceType);
         }
     }
 }

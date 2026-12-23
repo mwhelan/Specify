@@ -221,6 +221,32 @@ namespace Specify
             return type.GetTypeInfo().IsClass;
         }
 
+        /// <summary>
+        /// Determines whether the type is a class that a container can construct.
+        /// </summary>
+        internal static bool IsBuildableClass(this Type type)
+        {
+            return type.IsClass()
+                   && !type.IsTypeAbstract()
+                   && !type.IsArray
+                   && !type.ContainsGenericParameters
+                   && type != typeof(string)
+                   && !typeof(Delegate).IsAssignableFrom(type);
+        }
+
+        /// <summary>
+        /// Determines whether the type is one that a mocking library stands in for: an interface or an abstract class.
+        /// </summary>
+        internal static bool IsMockable(this Type type)
+        {
+            return type.IsInterface()
+                   || (type.IsClass()
+                       && type.IsTypeAbstract()
+                       && !type.IsSealed()
+                       && !typeof(Delegate).IsAssignableFrom(type)
+                       && type != typeof(Array));
+        }
+
         internal static bool IsSealed(this Type type)
         {
             return type.GetTypeInfo().IsSealed;

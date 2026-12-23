@@ -34,33 +34,37 @@ namespace Specify.IntegrationTests.Scenarios
         }
     }
 
-    public class SubstituteForClassDependency : NUnitScenarioFor<FooSubject>
+    public class RealClassDependency : NUnitScenarioFor<SubjectWithConstructorFoo>
     {
-        private string _result;
+        private Foo _result;
 
-        public void Given_a_class_dependency_returns_a_value()
+        public void Given_nothing_has_been_set_for_a_class_dependency()
         {
-            The<Foo>().Bar.Returns("Bar");
         }
 
-        public void When_the_subject_uses_the_class()
+        public void When_the_subject_is_created()
         {
-            _result = SUT.DoSomethingWithClass(The<Foo>());
+            _result = SUT.Dependency;
         }
 
-        public void Then_the_configured_value_is_returned()
+        public void Then_the_subject_holds_a_real_instance()
         {
-            _result.ShouldBe("Bar");
+            _result.GetType().ShouldBe(typeof(Foo));
+        }
+
+        public void AndThen_The_returns_that_instance()
+        {
+            The<Foo>().ShouldBeSameAs(_result);
         }
     }
 
-    public class SubstituteForConstructorClassDependency : NUnitScenarioFor<SubjectWithConstructorFoo>
+    public class SubstituteSetForClassDependency : NUnitScenarioFor<SubjectWithConstructorFoo>
     {
         private string _result;
 
-        public void Given_a_class_dependency_returns_a_value_before_the_subject_is_touched()
+        public void Given_a_substitute_is_set_for_a_class_dependency_before_the_subject_exists()
         {
-            The<Foo>().Bar.Returns("Bar");
+            SetThe(Substitute.For<Foo>()).Bar.Returns("Bar");
         }
 
         public void When_the_subject_reads_the_constructor_injected_class()

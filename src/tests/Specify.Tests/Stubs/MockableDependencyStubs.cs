@@ -60,6 +60,25 @@ namespace Specify.Tests.Stubs
         }
 
         public string ReadFooBar() => _foo.Bar;
+
+        public Foo Dependency => _foo;
+    }
+
+    public class SubjectWithUnbuildableDependency
+    {
+        public SubjectWithUnbuildableDependency(NeedsArgs dependency)
+        {
+        }
+    }
+
+    public class SubjectWithNestedDependency
+    {
+        public ConcreteWithInterfaceDependency Dependency { get; }
+
+        public SubjectWithNestedDependency(ConcreteWithInterfaceDependency dependency)
+        {
+            Dependency = dependency;
+        }
     }
 
     public class Order { }

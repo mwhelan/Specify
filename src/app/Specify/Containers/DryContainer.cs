@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using DryIoc;
 
 namespace Specify.Containers
@@ -7,7 +8,7 @@ namespace Specify.Containers
     /// <summary>
     /// Adapter for the DryIoc container.
     /// </summary>
-    public class DryContainer : IContainer
+    public class DryContainer : IContainer, IExplainResolutionFailures
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="DryContainer"/> class.
@@ -45,6 +46,10 @@ namespace Specify.Containers
             Container.RegisterDelegate(_ => valueToSet, Reuse.Singleton, ifAlreadyRegistered: IfAlreadyRegistered.Replace,
                 serviceKey:key);
             OnRegisteredByUser(typeof(T));
+            if (key == null)
+            {
+                OnInstanceSetByUser(typeof(T));
+            }
             return valueToSet;
         }
 
@@ -131,6 +136,42 @@ namespace Specify.Containers
         /// <param name="serviceType">The service type that was registered.</param>
         private protected virtual void OnRegisteredByUser(Type serviceType)
         {
+        }
+
+        private protected virtual void OnInstanceSetByUser(Type serviceType)
+        {
+        }
+
+        /// <inheritdoc />
+        ResolutionGap IExplainResolutionFailures.FindGap(Type serviceType)
+        {
+            return FindGap(serviceType, null, null, new HashSet<Type>());
+        }
+
+        // Follows the constructor parameters that cannot be supplied down to the first type that is missing.
+        private ResolutionGap FindGap(Type type, Type declaringClass, string parameterName, HashSet<Type> path)
+        {
+            var implementationType = RegisteredImplementationOf(type) ?? type;
+
+            if (implementationType.IsBuildableClass() && path.Add(implementationType))
+            {
+                var constructor = implementationType.GreediestConstructor();
+                var parameter = constructor?.GetParameters().FirstOrDefault(x => !CanResolve(x.ParameterType));
+                if (parameter != null)
+                {
+                    return FindGap(parameter.ParameterType, implementationType, parameter.Name, path);
+                }
+            }
+
+            return new ResolutionGap(type, declaringClass, parameterName);
+        }
+
+        private Type RegisteredImplementationOf(Type serviceType)
+        {
+            return Container.GetServiceRegistrations()
+                .Where(x => x.ServiceType == serviceType && !(x.OptionalServiceKey is string))
+                .Select(x => x.Factory.ImplementationType)
+                .FirstOrDefault(x => x != null);
         }
 
         /// <inheritdoc />

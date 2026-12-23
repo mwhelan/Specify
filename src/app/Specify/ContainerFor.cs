@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Microsoft.Extensions.Logging;
+using Specify.Containers;
 using Specify.Exceptions;
 
 namespace Specify
@@ -100,12 +102,11 @@ namespace Specify
         {
             try
             {
-                MockIfDependency(typeof(T), key);
                 return _sourceContainer.Get<T>(key);
             }
             catch (Exception ex)
             {
-                throw new InterfaceResolutionException(ex, typeof(T));
+                throw ResolutionFailure(ex, typeof(T));
             }
         }
 
@@ -120,12 +121,11 @@ namespace Specify
         {
             try
             {
-                MockIfDependency(serviceType, key);
                 return _sourceContainer.Get(serviceType, key);
             }
             catch (Exception ex)
             {
-                throw new InterfaceResolutionException(ex, serviceType);
+                throw ResolutionFailure(ex, serviceType);
             }
         }
 
@@ -171,11 +171,22 @@ namespace Specify
             _sourceContainer.Dispose();
         }
 
-        private void MockIfDependency(Type type, string key)
+        private InterfaceResolutionException ResolutionFailure(Exception innerException, Type serviceType)
         {
-            if (key == null && type != typeof(TSut) && _sourceContainer is IMockDependencies mocker)
+            return new InterfaceResolutionException(innerException, serviceType, FindGap(serviceType));
+        }
+
+        private ResolutionGap FindGap(Type serviceType)
+        {
+            try
             {
-                mocker.MockIfUnregistered(type);
+                return (_sourceContainer as IExplainResolutionFailures)?.FindGap(serviceType);
+            }
+            catch (Exception ex)
+            {
+                // The explanation is extra detail for a failure that is already being reported.
+                this.Log().LogDebug(ex, "Could not work out why {ServiceName} failed to resolve.", serviceType.FullName);
+                return null;
             }
         }
 
