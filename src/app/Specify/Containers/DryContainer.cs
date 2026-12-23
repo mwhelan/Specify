@@ -22,6 +22,7 @@ namespace Specify.Containers
         private readonly Dictionary<Type, object> _built = new Dictionary<Type, object>();
         private readonly Stack<IDisposable> _owned = new Stack<IDisposable>();
         private Made _howToConstructRegisteredTypes;
+        private readonly HashSet<Type> _openGenericsRegisteredByType = new HashSet<Type>();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="DryContainer"/> class.
@@ -86,18 +87,44 @@ namespace Specify.Containers
             if (_howToConstructRegisteredTypes == null)
             {
                 _howToConstructRegisteredTypes = Made.Of((FactoryMethodSelector)SelectConstructor);
-                // The same Made marks which registrations are this container's own, and so its to dispose.
-                Container.RegisterInitializer<object>((instance, _) => Own(instance),
-                    request => ReferenceEquals(request.Made, _howToConstructRegisteredTypes));
+                Container.RegisterInitializer<object>((instance, _) => Own(instance), IsRegisteredByTypeHere);
             }
 
             return _howToConstructRegisteredTypes;
+        }
+
+        // Whether what DryIoc is about to initialise is this container's own registration, and so its to dispose.
+        // DryIoc copies the Made of an open generic registration for each closed type, so those are known by type.
+        private bool IsRegisteredByTypeHere(Request request)
+        {
+            if (ReferenceEquals(request.Made, _howToConstructRegisteredTypes))
+            {
+                return true;
+            }
+
+            var implementationType = request.ImplementationType;
+            return implementationType != null
+                   && implementationType.IsConstructedGenericType
+                   && _openGenericsRegisteredByType.Contains(implementationType.GetGenericTypeDefinition());
         }
 
         private FactoryMethod SelectConstructor(Request request)
         {
             // After finding no constructor, DryIoc can ask again about the initializer itself, with no implementation type.
             var implementationType = request.ImplementationType;
+            if (implementationType != null && implementationType.IsGenericTypeDefinition)
+            {
+                // The rule needs the closed type. One that cannot be worked out here is left to DryIoc to close.
+                var closed = Close(implementationType, request.ServiceType);
+                if (closed == null)
+                {
+                    var greediest = implementationType.GreediestConstructor();
+                    return greediest == null ? null : FactoryMethod.Of(greediest);
+                }
+
+                implementationType = closed;
+            }
+
             var constructor = implementationType == null
                 ? null
                 : ChooseConstructor(implementationType, new HashSet<Type>(), FuncArgumentsOf(request));
@@ -132,6 +159,11 @@ namespace Specify.Containers
             {
                 Container.Register(serviceType, implementationType, Reuse.Singleton, made: HowToConstruct(),
                     setup: HowToDispose());
+                if (implementationType.IsGenericTypeDefinition)
+                {
+                    _openGenericsRegisteredByType.Add(implementationType);
+                }
+
                 OnRegisteredByUser(serviceType);
             }
         }
@@ -376,10 +408,28 @@ namespace Specify.Containers
                 }
 
                 var implementation = factory.ImplementationType;
-                yield return implementation.IsGenericTypeDefinition
-                    ? implementation.MakeGenericType(serviceType.GenericTypeArguments)
-                    : implementation;
+                if (implementation.IsGenericTypeDefinition)
+                {
+                    implementation = Close(implementation, serviceType);
+                }
+
+                if (implementation != null)
+                {
+                    yield return implementation;
+                }
             }
+        }
+
+        // The open generic implementation closed with the type arguments of the service, when they match one to one.
+        private static Type Close(Type openImplementation, Type serviceType)
+        {
+            if (openImplementation.GetGenericArguments().Length != serviceType.GenericTypeArguments.Length)
+            {
+                return null;
+            }
+
+            var closed = openImplementation.MakeGenericType(serviceType.GenericTypeArguments);
+            return serviceType.IsAssignableFrom(closed) ? closed : null;
         }
 
         private void RegisterConcreteClass(Type type, HashSet<Type> visited)

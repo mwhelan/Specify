@@ -482,6 +482,26 @@ namespace Specify.IntegrationTests.ContainerFors
 
             composite.Others.ShouldHaveSingleItem().Dependency.ShouldBeSameAs(sut.Get<DisposableDependency>());
         }
+
+        [Test]
+        public void An_open_generic_type_is_built_by_the_same_rule_and_disposed_once()
+        {
+            var application = CreateApplicationContainer();
+            var sut = CreateSut<SubjectWithDisposable>(application);
+            var other = CreateSut<SubjectWithDisposable>(application);
+            sut.SetMultiple(typeof(IGeneric<>), new[] { typeof(Generic<>) });
+
+            sut.CanResolve<IGeneric<IFoo>>().ShouldBeTrue();
+            var built = (Generic<IFoo>)sut.Get<IGeneric<IFoo>>();
+
+            built.ConstructorRun.ShouldBe("(dependency)");
+            built.Dependency.ShouldBeSameAs(sut.Get<DisposableDependency>());
+            other.Dispose();
+            built.TimesDisposed.ShouldBe(0);
+            sut.Dispose();
+            built.TimesDisposed.ShouldBe(1);
+            built.Dependency.TimesDisposed.ShouldBe(1);
+        }
     }
 
     public class DisposableDependency : IDisposable
@@ -773,5 +793,29 @@ namespace Specify.IntegrationTests.ContainerFors
         public SubjectWithElementArray(IElement[] elements) => Elements = elements;
 
         public IElement[] Elements { get; }
+    }
+
+    public interface IGeneric<T>
+    {
+    }
+
+    public class Generic<T> : DisposableRecord, IGeneric<T>
+    {
+        public Generic() => ConstructorRun = "()";
+
+        public Generic(DisposableDependency dependency)
+        {
+            ConstructorRun = "(dependency)";
+            Dependency = dependency;
+        }
+
+        public Generic(NoPublicConstructor unsuppliable, DisposableDependency dependency)
+        {
+            ConstructorRun = "(unsuppliable, dependency)";
+            Dependency = dependency;
+        }
+
+        public string ConstructorRun { get; }
+        public DisposableDependency Dependency { get; }
     }
 }
