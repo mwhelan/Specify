@@ -153,6 +153,18 @@ namespace Specify.Containers
         /// <returns>IEnumerable&lt;TInterface&gt;.</returns>
         public virtual IEnumerable<object> GetMultiple(Type serviceType)
         {
+            if (RegistersConcreteClasses)
+            {
+                if (IsCollectionOfServices(serviceType))
+                {
+                    Prepare(serviceType, new HashSet<Type>());
+                }
+                else
+                {
+                    PrepareElements(serviceType, new HashSet<Type>(), Type.EmptyTypes);
+                }
+            }
+
             return Container.ResolveMany(serviceType);
         }
 
@@ -163,6 +175,11 @@ namespace Specify.Containers
         /// <returns>IEnumerable&lt;TInterface&gt;.</returns>
         public IEnumerable<T> GetMultiple<T>() where T : class
         {
+            if (RegistersConcreteClasses)
+            {
+                PrepareElements(typeof(T), new HashSet<Type>(), Type.EmptyTypes);
+            }
+
             return Container.ResolveMany<T>();
         }
 
@@ -222,10 +239,13 @@ namespace Specify.Containers
                 return true;
             }
 
-            // A collection can always be supplied: it is empty when there is nothing to put in it.
+            // A collection is empty when there is nothing to put in it, but one registered type that cannot be built
+            // stops the whole collection. DryIoc leaves a class out of the collection it takes itself.
             if (IsCollectionOfServices(type))
             {
-                return true;
+                return ImplementationsRegisteredByTypeHere(WrappedType(type))
+                    .Where(x => !path.Contains(x))
+                    .All(x => CanBuild(x, path, given));
             }
 
             var wrapped = WrappedType(type);
@@ -288,8 +308,11 @@ namespace Specify.Containers
             var wrapped = WrappedType(type);
             if (wrapped != null)
             {
-                // Only classes go into a collection: an interface nobody supplied leaves it empty.
-                if (!IsCollectionOfServices(type) || wrapped.IsBuildableClass())
+                if (IsCollectionOfServices(type))
+                {
+                    PrepareElements(wrapped, visited, given);
+                }
+                else
                 {
                     Prepare(wrapped, visited, given.Concat(FuncArgumentsIn(type)).ToArray());
                 }
@@ -319,6 +342,43 @@ namespace Specify.Containers
             else if (type.IsBuildableClass())
             {
                 RegisterConcreteClass(type, visited);
+            }
+        }
+
+        // Prepares what goes into a collection of the element type.
+        private void PrepareElements(Type elementType, HashSet<Type> visited, Type[] given)
+        {
+            foreach (var implementation in ImplementationsRegisteredByTypeHere(elementType))
+            {
+                PrepareParameters(ChooseConstructor(implementation, new HashSet<Type>(), given), visited);
+            }
+
+            // Only classes go into a collection by themselves: an interface nobody supplied leaves it empty.
+            if (elementType.IsBuildableClass())
+            {
+                Prepare(elementType, visited, given);
+            }
+        }
+
+        // The implementations that a test registered by type, which this container constructs.
+        private IEnumerable<Type> ImplementationsRegisteredByTypeHere(Type serviceType)
+        {
+            var openServiceType = serviceType.IsConstructedGenericType ? serviceType.GetGenericTypeDefinition() : null;
+
+            foreach (var registration in Container.GetServiceRegistrations())
+            {
+                if ((registration.ServiceType != serviceType && registration.ServiceType != openServiceType)
+                    || !(registration.Factory is ReflectionFactory factory)
+                    || _howToConstructRegisteredTypes == null
+                    || !ReferenceEquals(factory.Made, _howToConstructRegisteredTypes))
+                {
+                    continue;
+                }
+
+                var implementation = factory.ImplementationType;
+                yield return implementation.IsGenericTypeDefinition
+                    ? implementation.MakeGenericType(serviceType.GenericTypeArguments)
+                    : implementation;
             }
         }
 

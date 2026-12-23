@@ -408,6 +408,80 @@ namespace Specify.IntegrationTests.ContainerFors
             firstUser.Dependency.TimesDisposed.ShouldBe(1);
             secondUser.Dependency.TimesDisposed.ShouldBe(1);
         }
+
+        [Test]
+        public void A_collection_of_registered_types_and_Get_share_one_object_in_either_order()
+        {
+            var before = CreateSut<SubjectWithElements>();
+            before.Set<IElement, DisposableElement>();
+            var direct = before.Get<DisposableDependency>();
+            var element = (DisposableElement)before.SystemUnderTest.Elements.ShouldHaveSingleItem();
+            element.Dependency.ShouldBeSameAs(direct);
+
+            var after = CreateSut<SubjectWithElements>();
+            after.Set<IElement, DisposableElement>();
+            var throughCollection = after.SystemUnderTest.Elements.ShouldHaveSingleItem().Dependency;
+            after.Get<DisposableDependency>().ShouldBeSameAs(throughCollection);
+
+            before.Dispose();
+            after.Dispose();
+            element.TimesDisposed.ShouldBe(1);
+            direct.TimesDisposed.ShouldBe(1);
+            throughCollection.TimesDisposed.ShouldBe(1);
+        }
+
+        [Test]
+        public void GetMultiple_of_registered_types_and_Get_share_one_object_in_either_order()
+        {
+            var before = CreateSut<SubjectWithDisposable>();
+            before.SetMultiple<IElement>(new[] { typeof(DisposableElement), typeof(SecondElement) });
+            var direct = before.Get<DisposableDependency>();
+            before.GetMultiple<IElement>().Select(x => x.Dependency).ShouldBe(new[] { direct, direct });
+
+            var after = CreateSut<SubjectWithDisposable>();
+            after.SetMultiple<IElement>(new[] { typeof(DisposableElement), typeof(SecondElement) });
+            var built = after.GetMultiple<IElement>().ToList();
+            var dependency = after.Get<DisposableDependency>();
+            built.Select(x => x.Dependency).ShouldBe(new[] { dependency, dependency });
+
+            after.Dispose();
+            dependency.TimesDisposed.ShouldBe(1);
+            ((DisposableElement)built[0]).TimesDisposed.ShouldBe(1);
+        }
+
+        [Test]
+        public void An_array_of_registered_types_holds_the_object_Get_returns()
+        {
+            var sut = CreateSut<SubjectWithElementArray>();
+            sut.Set<IElement, DisposableElement>();
+
+            var dependency = sut.SystemUnderTest.Elements.ShouldHaveSingleItem().Dependency;
+
+            sut.Get<DisposableDependency>().ShouldBeSameAs(dependency);
+        }
+
+        [Test]
+        public void A_collection_with_a_registered_type_that_cannot_be_built_cannot_be_supplied()
+        {
+            var sut = CreateSut<SubjectWithElements>();
+            sut.Set<IElement, UnbuildableElement>();
+
+            sut.CanResolve<SubjectWithElements>().ShouldBeFalse();
+
+            Should.Throw<InterfaceResolutionException>(() => { var _ = sut.SystemUnderTest; });
+        }
+
+        [Test]
+        public void A_registered_type_can_take_the_collection_it_belongs_to()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.SetMultiple<IElement>(new[] { typeof(DisposableElement), typeof(CompositeElement) });
+
+            sut.CanResolve<CompositeElement>().ShouldBeTrue();
+            var composite = sut.GetMultiple<IElement>().OfType<CompositeElement>().Single();
+
+            composite.Others.ShouldHaveSingleItem().Dependency.ShouldBeSameAs(sut.Get<DisposableDependency>());
+        }
     }
 
     public class DisposableDependency : IDisposable
@@ -660,5 +734,44 @@ namespace Specify.IntegrationTests.ContainerFors
         public DisposableElement(DisposableDependency dependency) => Dependency = dependency;
 
         public DisposableDependency Dependency { get; }
+    }
+
+    public class SecondElement : IElement
+    {
+        public SecondElement(DisposableDependency dependency) => Dependency = dependency;
+
+        public DisposableDependency Dependency { get; }
+    }
+
+    public class UnbuildableElement : IElement
+    {
+        public UnbuildableElement(NoPublicConstructor unsuppliable)
+        {
+        }
+
+        public DisposableDependency Dependency => null;
+    }
+
+    public class CompositeElement : IElement
+    {
+        public CompositeElement(IEnumerable<IElement> others) => Others = others.ToList();
+
+        public IReadOnlyList<IElement> Others { get; }
+
+        public DisposableDependency Dependency => null;
+    }
+
+    public class SubjectWithElements
+    {
+        public SubjectWithElements(IEnumerable<IElement> elements) => Elements = elements.ToList();
+
+        public IReadOnlyList<IElement> Elements { get; }
+    }
+
+    public class SubjectWithElementArray
+    {
+        public SubjectWithElementArray(IElement[] elements) => Elements = elements;
+
+        public IElement[] Elements { get; }
     }
 }
