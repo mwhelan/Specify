@@ -40,7 +40,11 @@ The per-application `After` methods run when the process unloads, for the assemb
 
 Once a configuration has been initialised, `Host.Configuration` returns it. Reading that property does not start Specify. It throws an `InvalidOperationException` if Specify has not started, or if it has started for more than one test assembly.
 
-BDDfy's configuration and Specify's logger factory are shared by the whole process, so where several test assemblies run in one process, the one that started last wins for those.
+Some of what start-up sets is shared by the whole process, which matters where several test assemblies run in one process:
+
+- **Specify's logger factory is overwritten.** The assembly that started last supplies it, for every assembly.
+- **What is added to BDDfy's pipeline accumulates.** Each assembly that starts adds its HTML reporter and its step scanner, and, if it has `LoggingEnabled`, its scenario logging processor. Nothing is removed by a later start, so an assembly with logging disabled does not turn off the logging an earlier one added, and two with logging enabled add two logging processors.
+- **Settings that BDDfy holds once, such as the story metadata scanner, are set again by each start.** Specify sets them to the same thing every time.
 
 ## When start-up fails
 
