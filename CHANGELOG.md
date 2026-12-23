@@ -20,6 +20,7 @@ _Planned for release as 4.0.0._
 - Package versions are now derived from git tags.
 - Specify is now built with the .NET 11 SDK, and its tests run on both .NET 10 and .NET 11. The packages still target .NET 10 (`net10.0`), so they work in .NET 10 and .NET 11 projects.
 - **Breaking:** the default auto-mocking container now builds an unregistered concrete class for real, sealed or not. Interfaces are mocked, and so are abstract classes that have a public or protected parameterless constructor. A concrete class is built with the public constructor that has the most parameters Specify can supply, and one with no public constructor is no longer built. There is one instance for each test, and `The<T>()` returns the object the subject receives, whether it is asked for before or after the subject is created. Real instances that are disposable are disposed with the test's container. To mock a concrete class, set a mock yourself with `SetThe`. A class whose constructors all need something that cannot be supplied, such as a value type or a `string`, cannot be built; the exception names the class and the parameter.
+- **Breaking:** in a test's container, the dependencies of a type registered with `Set<TService, TImplementation>()`, `Set<T>()` or `SetMultiple` are now mocked or built by the same rule as the subject's, and its constructor is chosen by that rule. A parameter with a default value gets the default when it cannot be supplied.
 - **Breaking:** logging now goes through `Microsoft.Extensions.Logging`. Set `LoggerFactory` on your bootstrapper to receive Specify's log output. LibLog and its automatic detection of NLog, Serilog and log4net are gone. `IBootstrapSpecify` has a new `LoggerFactory` member.
 - **Breaking:** the configuration class is looked for only in the test assembly, so a class in a referenced library is not found. To use one, declare a one-line public class in the test project that derives from it. Any public class that implements `IBootstrapSpecify`, is not abstract or open generic, and has a public parameterless constructor is now found, not only subclasses of `DefaultBootstrapper`. Two in one assembly is an error.
 - **Breaking:** Specify.Autofac is used only when the test assembly declares a class that derives from `DefaultAutofacBootstrapper`.
@@ -34,6 +35,7 @@ _Planned for release as 4.0.0._
 - Scenario titles no longer treat a `+` inside generic type arguments, or an escaped character in a type name, as a nesting separator.
 - A dependency returned by `The<T>()` is now the same object whether it is requested before or after the subject is created.
 - An unkeyed request for a type that has only keyed registrations now gets a mock, or a real instance of a concrete class, instead of failing to resolve.
+- A disposable type registered by type in one test is no longer disposed when another test ends, and is disposed only once.
 - A test project with no mocking library can now run scenarios. An interface or abstract class that nobody supplied gives a message that names it and lists the ways out.
 
 ### Removed

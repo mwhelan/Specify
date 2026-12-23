@@ -22,7 +22,9 @@ Specify creates the subject the first time you use `SUT`. For each constructor p
 | Concrete class, sealed or not | A real instance, built by the container | A real instance, built by the container |
 | Value type or `string` | Not supplied | Not supplied |
 
-A real instance has its own constructor parameters filled by the same rules. Specify uses the public constructor with the most parameters among those it can supply in full, so a class with a shorter constructor that can be supplied is still built. A class with no public constructor is not built.
+A real instance has its own constructor parameters filled by the same rules. Specify uses the public constructor with the most parameters among those it can supply in full, so a class with a shorter constructor that can be supplied is still built. A parameter with a default value can always be supplied: it gets the default if nothing else is available. A class with no public constructor is not built.
+
+The same rules apply to a type you register for the test with `SetThe<TService, TImplementation>()`, `SetThe<T>()` or `SetMultiple`, including when it is reached in a collection. A registration in your configuration class keeps DryIoc's own behaviour.
 
 Each test has one instance of each concrete class: `The<Foo>()` returns the object the subject was given, whether you ask before or after the subject is created, and so does a `Lazy<Foo>`, a `Func<Foo>` or a class you registered that takes a `Foo`. The next test gets a new one. Real instances that are disposable are disposed with the test's container. This covers what Specify can see from constructors: it does not cover a class that your own code asks the DryIoc container for, through `IResolver` or in a delegate registration.
 

@@ -44,6 +44,12 @@ SetThe(Substitute.For<Publisher>());
 
 If a concrete class has no public constructor, or each of them needs a value type or a `string`, set an instance of it. Do the same for an abstract class that cannot be mocked.
 
+## Types you register by type
+
+This covers `SetThe<TService, TImplementation>()`, `SetThe<T>()` and `SetMultiple` in a test. The dependencies of the registered type are now mocked or built by the same rules as the subject's: a concrete dependency is the same object `The<T>()` returns. Its constructor is chosen by those rules too, so it is the public constructor with the most parameters that can all be supplied, which may not be the one that ran before. A parameter with a default value gets the default when it cannot be supplied. Registrations in your configuration class are not affected.
+
+**What to do:** where a test relied on a particular constructor, or on a dependency of its own for the registered type, build the object in the test and set the instance with `SetThe`.
+
 ## Logging
 
 Logging goes through `Microsoft.Extensions.Logging`. LibLog and its automatic detection of NLog, Serilog and log4net are gone, and `IBootstrapSpecify` has a new `LoggerFactory` member.
