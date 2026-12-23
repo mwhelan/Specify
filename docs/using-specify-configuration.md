@@ -17,7 +17,7 @@ public class SpecifyConfig : DefaultBootstrapper
 
 ## How the configuration class is found
 
-Specify looks for it among the public types of the test assembly only. Any class that implements `IBootstrapSpecify` and has a public parameterless constructor counts. With none, `DefaultBootstrapper` is used. With two or more, start-up fails and names them. A class in a referenced library is not found; declare a class in the test project that derives from it.
+Specify looks for it among the public types of the test assembly only. A class counts if it is public, implements `IBootstrapSpecify`, is not abstract or open generic, and has a public parameterless constructor. With none, `DefaultBootstrapper` is used. With two or more, start-up fails and names them. A class in a referenced library is not found; declare a class in the test project that derives from it.
 
 [How Specify starts](how-it-works/start-up.md) describes this in full.
 

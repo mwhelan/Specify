@@ -6,7 +6,7 @@ Specify searched every library the test project depended on for a configuration 
 
 ## Decision
 
-Only the public types of the test assembly are examined. Any implementation of `IBootstrapSpecify` counts. None means `DefaultBootstrapper`; two or more is an error.
+Only the public types of the test assembly are examined. A class counts if it implements `IBootstrapSpecify`, is not abstract or open generic, and has a public parameterless constructor. None means `DefaultBootstrapper`; two or more is an error.
 
 ## Why
 

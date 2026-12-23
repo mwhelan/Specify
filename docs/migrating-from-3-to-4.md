@@ -52,7 +52,7 @@ Logging goes through `Microsoft.Extensions.Logging`. LibLog and its automatic de
 
 ## The configuration class must be in the test assembly
 
-Specify no longer searches the libraries your test project references. Any public class implementing `IBootstrapSpecify` in the test assembly is found, and two is an error.
+Specify no longer searches the libraries your test project references. In the test assembly, any public class that implements `IBootstrapSpecify`, is not abstract or open generic, and has a public parameterless constructor is found. Two is an error.
 
 **What to do:** if your configuration class lives in a shared library, declare a class in the test project that derives from it: `public class SpecifyConfig : SharedConfiguration { }`. If a test assembly has two, keep one.
 
@@ -76,7 +76,7 @@ The parameterless constructor is gone, because the configuration to use depends 
 
 ## The configuration scanners are removed
 
-`IConfigScanner`, `ConfigScanner`, `ConfigScannerFactory`, `SpecifyConfigScanner`, `SpecifyAutofacConfigScanner`, `Specify.lib.AssemblyTypeResolver` and `IFileSystem.GetAllTypesFromAppDomain` are gone.
+`IConfigScanner`, `ConfigScanner`, `ConfigScannerFactory`, `SpecifyConfigScanner`, `SpecifyAutofacConfigScanner`, `Specify.lib.AssemblyTypeResolver`, `IFileSystem.GetAllTypesFromAppDomain` and `FileSystem.GetAllTypesFromAppDomain` are gone.
 
 **What to do:** delete code that used them. To choose a configuration, declare the class in the test project.
 
