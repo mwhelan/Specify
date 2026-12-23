@@ -17,9 +17,8 @@ namespace Specify.Configuration
 
         public void Execute<TSut>(IScenario<TSut> testObject, string scenarioTitle = null) where TSut : class
         {
-            var scenario = (IScenario<TSut>) Configuration.ApplicationContainer.Get(testObject.GetType());
-            scenario.SetContainer(Configuration.ApplicationContainer);
-            _testEngine.Execute(scenario);
+            testObject.SetContainer(Configuration.ApplicationContainer);
+            _testEngine.Execute(testObject);
         }
 
         public void BeforeAllScenarios()
