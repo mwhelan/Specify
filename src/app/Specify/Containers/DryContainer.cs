@@ -86,7 +86,8 @@ namespace Specify.Containers
 
             if (_howToConstructRegisteredTypes == null)
             {
-                _howToConstructRegisteredTypes = Made.Of((FactoryMethodSelector)SelectConstructor);
+                _howToConstructRegisteredTypes = Made.Of((FactoryMethodSelector)SelectConstructor,
+                    Parameters.Of.Details(DefaultForUnsuppliable));
                 Container.RegisterInitializer<object>((instance, _) => Own(instance), IsRegisteredByTypeHere);
             }
 
@@ -129,6 +130,15 @@ namespace Specify.Containers
                 ? null
                 : ChooseConstructor(implementationType, new HashSet<Type>(), FuncArgumentsOf(request));
             return constructor == null ? null : FactoryMethod.Of(constructor);
+        }
+
+        // Gives DryIoc the default of an optional parameter that cannot be supplied. Left to itself it would call the
+        // delegate that throws for a class with no public constructor, or try to build a value type such as a Guid.
+        private ServiceDetails DefaultForUnsuppliable(Request request, ParameterInfo parameter)
+        {
+            var useDefault = parameter.HasDefaultValue
+                             && !CanSupply(parameter.ParameterType, new HashSet<Type>(), FuncArgumentsOf(request));
+            return useDefault ? ServiceDetails.Of(parameter.DefaultValue) : null;
         }
 
         // In the container of a test, stops DryIoc from disposing a type registered by type: this container does it.

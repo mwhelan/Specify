@@ -343,6 +343,40 @@ namespace Specify.IntegrationTests.ContainerFors
         }
 
         [Test]
+        public void A_registered_type_is_given_null_for_an_optional_class_with_no_public_constructor()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<INamed, OptionalUnsuppliableName>();
+
+            sut.CanResolve<INamed>().ShouldBeTrue();
+
+            sut.Get<INamed>().ShouldBeOfType<OptionalUnsuppliableName>().Value.ShouldBeNull();
+        }
+
+        [Test]
+        public void A_class_is_given_null_for_an_optional_class_with_no_public_constructor()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+
+            sut.CanResolve<OptionalUnsuppliableName>().ShouldBeTrue();
+
+            sut.Get<OptionalUnsuppliableName>().Value.ShouldBeNull();
+        }
+
+        [Test]
+        public void A_registered_type_is_given_the_defaults_of_optional_value_types()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<INamed, OptionalValuesName>();
+
+            sut.CanResolve<INamed>().ShouldBeTrue();
+
+            var built = sut.Get<INamed>().ShouldBeOfType<OptionalValuesName>();
+            built.Amount.ShouldBe(1.5m);
+            built.Id.ShouldBe(Guid.Empty);
+        }
+
+        [Test]
         public void A_registered_type_can_take_a_Func_that_has_arguments()
         {
             var sut = CreateSut<SubjectWithDisposable>();
@@ -719,6 +753,30 @@ namespace Specify.IntegrationTests.ContainerFors
         public Named(string name) => Name = name;
 
         public string Name { get; }
+    }
+
+    public class OptionalUnsuppliableName : INamed
+    {
+        public OptionalUnsuppliableName(NoPublicConstructor value = null) => Value = value;
+
+        public NoPublicConstructor Value { get; }
+
+        public string Name => "optional";
+    }
+
+    public class OptionalValuesName : INamed
+    {
+        public OptionalValuesName(decimal amount = 1.5m, Guid id = default)
+        {
+            Amount = amount;
+            Id = id;
+        }
+
+        public decimal Amount { get; }
+
+        public Guid Id { get; }
+
+        public string Name => "optional";
     }
 
     public class TakesAFactory : IConstructed
