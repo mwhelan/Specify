@@ -157,55 +157,50 @@ public class FixieSpecifyConvention : Convention
 }
 ```
 
-## 3. Install your preferred mocking framework or IoC container
-### For Unit Test projects
-Install one of these mocking frameworks:
+## 3. Choose a mocking library or an IoC container (optional)
+
+Specify uses the DryIoc container by default. It builds concrete classes for real, so you can write tests without installing anything else.
+
+### For unit test projects
+To have interfaces and abstract classes mocked for you, install one of these. Specify looks for them in this order:
 
 - NSubstitute
 - FakeItEasy
 - Moq
 
-	Install-Package NSubstitute
-	Install-Package FakeItEasy
-	Install-Package Moq
+```text
+dotnet add package NSubstitute
+dotnet add package FakeItEasy
+dotnet add package Moq
+```
 
-Alternatively, you could provide a simple adapter and plug in another mocking framework.
+With none of them, you supply each interface yourself, in the test or in a configuration class. Alternatively, you can implement `IMockFactory` for another mocking library.
 
-### For Integration Test projects
-Install the IoC container that your application is using. If you use Autofac then you can use the Specify.Autofac package. For other IoC containers you will have to write an adapter class.
+### For integration test projects
+Use the IoC container that your application uses. For Autofac there is the Specify.Autofac package. For other IoC containers you have to write an adapter.
 
-## 4. Optionally, customise Specify with a bootstrapper class
-### For Unit Test projects
-If you want to configure Specify for unit test projects then you can create a bootstrapper class to configure Specify with the built-in [TinyIoc](https://github.com/grumpydev/TinyIoC) container. Make any changes to the default configuration settings in this file.
+## 4. Optionally, customise Specify with a configuration class
+Declare a public class in your test project that derives from `DefaultBootstrapper`. Specify finds it there. See [Configuration](using-specify-configuration.md).
 
 ```csharp
+using DryIoc;
 using Specify.Configuration;
-using TinyIoC;
 
 namespace ClassLibrary1
 {
-    /// <summary>
-    /// The startup class to configure Specify with the default TinyIoc container. 
-    /// Make any changes to the default configuration settings in this file.
-    /// </summary>
     public class SpecifyBootstrapper : DefaultBootstrapper
     {
         /// <summary>
-        /// Register any additional items into the TinyIoc container or leave it as it is. 
+        /// Register any additional items into the DryIoc container.
         /// </summary>
-        /// <param name="container">The <see cref="TinyIoCContainer"/> container.</param>
-        public override void ConfigureContainer(TinyIoCContainer container)
+        public override void ConfigureContainer(Container container)
         {
-
         }
     }
 }
 ```
 
-### For Integration Test projects
-If you want to configure Specify for integration test projects then you can create a bootstrapper class to configure Specify with the IoC container. Make any changes to the default configuration settings in this file.
-
-For example, with the [Specify.Autofac](https://www.nuget.org/packages/Specify.Autofac/) package you would use this bootstrapper file:
+For Autofac, with the [Specify.Autofac](https://www.nuget.org/packages/Specify.Autofac/) package, derive from `DefaultAutofacBootstrapper` instead. Specify uses the add-on only when your test project declares such a class.
 
 ```csharp
 using Autofac;
@@ -213,19 +208,15 @@ using Specify.Autofac;
 
 namespace ClassLibrary1
 {
-    /// <summary>
-    /// The startup class to configure Specify with the Autofac container. 
-    /// Make any changes to the default configuration settings in this file.
-    /// </summary>
     public class SpecifyAutofacBootstrapper : DefaultAutofacBootstrapper
     {
         /// <summary>
-        /// Register any additional items into the Autofac container using the ContainerBuilder or leave it as it is. 
+        /// Register your application's services with the Autofac ContainerBuilder.
         /// </summary>
-        /// <param name="builder">The Autofac <see cref="ContainerBuilder"/>.</param>
-        public override void ConfigureContainer(ContainerBuilder builder)
+        public override ContainerBuilder ConfigureContainerForApplication()
         {
-
+            var builder = new ContainerBuilder();
+            return builder;
         }
     }
 }

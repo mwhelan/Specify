@@ -1,7 +1,7 @@
 site_name: Specify-DotNet
 theme: readthedocs
 markdown_extensions: [fenced_code]
-pages:
+nav:
 - Home: index.md
 - Features:
   - Overview: features-overview.md
@@ -10,6 +10,18 @@ pages:
   - Configuration: using-specify-configuration.md
   - Scenario Lifecycle: using-specify-scenario-lifecycle.md
   - Supported Test Frameworks: using-specify-supported-test-frameworks.md
+  - Migrating from 3 to 4: migrating-from-3-to-4.md
 - Concepts:
   - SUT (System Under Test): concepts-system-under-test.md
   - Context Specification: concepts-context-specification.md
+- How It Works:
+  - Start-up: how-it-works/start-up.md
+  - Logging: how-it-works/logging.md
+  - Building and Testing: how-it-works/building-and-testing.md
+- Design Decisions:
+  - Index: design-decisions/index.md
+  - Concrete dependencies are real: design-decisions/concrete-dependencies-are-real.md
+  - Working without a mocking library: design-decisions/working-without-a-mocking-library.md
+  - Finding the configuration class: design-decisions/finding-the-configuration-class.md
+  - Scenarios run on the test runner's object: design-decisions/scenarios-run-on-the-test-runners-object.md
+  - Start-up failures carry their cause: design-decisions/start-up-failures-carry-their-cause.md

@@ -45,6 +45,6 @@ Inside Specify, every class gets its logger from one internal logging gateway. W
 
 The entries are structured: the values arrive as named properties, such as `ScenarioTitle`, `StepTitle` and `DurationMilliseconds`, so a structured logging framework can filter and query them.
 
-## The one gap
+## Start-up and logging
 
-Specify starts itself the first time a scenario runs. One line is written before the bootstrapper exists: the note that it is registering for the application's unload event. At that moment the gateway has no factory yet, so that line goes nowhere. Everything after it reaches your factory.
+Specify [starts](start-up.md) when the first test in a test assembly needs it, and handing the configuration's `LoggerFactory` to the logging gateway is one of the first things it does. A failure before that, while finding or creating the configuration class, is not logged: it reaches you as a `SpecifyStartupException`.
