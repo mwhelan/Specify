@@ -46,6 +46,8 @@ namespace Specify.Containers
             return base.Get(serviceType, key);
         }
 
+        private protected override bool BuildsUnregisteredClassesFromArguments => true;
+
         private protected override bool CanMock(Type serviceType)
         {
             return serviceType.CanBeMocked();

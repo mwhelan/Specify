@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DryIoc;
 using NUnit.Framework;
 using Shouldly;
@@ -233,6 +234,141 @@ namespace Specify.IntegrationTests.ContainerFors
             sut.SystemUnderTest.Dependency.Value.ShouldBeNull();
             sut.Get<FallbackFromUnmockable>().ShouldBeSameAs(sut.SystemUnderTest.Dependency);
         }
+
+        [Test]
+        public void A_registered_type_runs_the_constructor_that_can_be_supplied_not_a_longer_one()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<IConstructed, EmptyOrUnsuppliable>();
+
+            sut.CanResolve<IConstructed>().ShouldBeTrue();
+
+            sut.Get<IConstructed>().ConstructorRun.ShouldBe("()");
+        }
+
+        [Test]
+        public void A_registered_type_reached_through_its_interface_and_Get_share_one_object_in_either_order()
+        {
+            var before = CreateSut<SubjectWithDisposable>();
+            before.Set<IConstructed, ThreeConstructors>();
+            var direct = before.Get<DisposableDependency>();
+            var built = before.Get<IConstructed>();
+            built.ConstructorRun.ShouldBe("(dependency)");
+            built.Dependency.ShouldBeSameAs(direct);
+
+            var after = CreateSut<SubjectWithDisposable>();
+            after.Set<IConstructed, ThreeConstructors>();
+            var throughInterface = after.Get<IConstructed>();
+            throughInterface.ConstructorRun.ShouldBe("(dependency)");
+            after.Get<DisposableDependency>().ShouldBeSameAs(throughInterface.Dependency);
+
+            before.Dispose();
+            after.Dispose();
+            direct.TimesDisposed.ShouldBe(1);
+            throughInterface.Dependency.TimesDisposed.ShouldBe(1);
+        }
+
+        [Test]
+        public void A_type_registered_as_itself_runs_the_constructor_that_can_be_supplied()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<ThreeConstructors>();
+
+            var built = sut.Get<ThreeConstructors>();
+
+            built.ConstructorRun.ShouldBe("(dependency)");
+            built.Dependency.ShouldBeSameAs(sut.Get<DisposableDependency>());
+        }
+
+        [Test]
+        public void Types_registered_together_each_run_the_constructor_that_can_be_supplied()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.SetMultiple<IConstructed>(new[] { typeof(ThreeConstructors), typeof(EmptyOrUnsuppliable) });
+            var dependency = sut.Get<DisposableDependency>();
+
+            var built = sut.GetMultiple<IConstructed>().ToList();
+
+            built.Select(x => x.ConstructorRun).ShouldBe(new[] { "(dependency)", "()" });
+            built[0].Dependency.ShouldBeSameAs(dependency);
+        }
+
+        [Test]
+        public void A_registered_type_does_not_have_a_class_with_no_public_constructor_built_for_it()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<IConstructed, OnlyUnsuppliable>();
+
+            sut.CanResolve<IConstructed>().ShouldBeFalse();
+
+            Should.Throw<InterfaceResolutionException>(() => sut.Get<IConstructed>())
+                .Message.ShouldContain(typeof(NoPublicConstructor).FullName);
+        }
+
+        [Test]
+        public void A_registered_type_with_no_public_constructor_is_not_built()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<IConstructed, NoPublicConstructorImplementation>();
+
+            sut.CanResolve<IConstructed>().ShouldBeFalse();
+
+            Should.Throw<InterfaceResolutionException>(() => sut.Get<IConstructed>());
+        }
+
+        [Test]
+        public void A_registered_type_is_given_the_default_of_an_optional_parameter_that_cannot_be_supplied()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<IConstructed, OptionalName>();
+
+            sut.CanResolve<IConstructed>().ShouldBeTrue();
+            var built = sut.Get<IConstructed>();
+
+            built.ConstructorRun.ShouldBe("(dependency, name = unnamed)");
+            built.Dependency.ShouldBeSameAs(sut.Get<DisposableDependency>());
+        }
+
+        [Test]
+        public void A_class_with_an_optional_parameter_that_cannot_be_supplied_is_built_once_with_its_default()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+
+            sut.CanResolve<OptionalName>().ShouldBeTrue();
+            var built = sut.Get<OptionalName>();
+
+            built.ConstructorRun.ShouldBe("(dependency, name = unnamed)");
+            sut.Get<OptionalName>().ShouldBeSameAs(built);
+            built.Dependency.ShouldBeSameAs(sut.Get<DisposableDependency>());
+        }
+
+        [Test]
+        public void A_registered_type_can_take_a_Func_that_has_arguments()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<IConstructed, TakesAFactory>();
+            if (!Mocking)
+            {
+                // With no mocking library a class nobody registered cannot be built from the arguments of a Func.
+                sut.CanResolve<IConstructed>().ShouldBeFalse();
+                sut.Set<Named>();
+            }
+
+            sut.CanResolve<IConstructed>().ShouldBeTrue();
+
+            sut.Get<IConstructed>().ConstructorRun.ShouldBe("(factory: made by hand)");
+        }
+
+        [Test]
+        public void A_registered_type_that_needs_the_arguments_of_a_Func_can_be_reached_through_one()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.Set<INamed, Named>();
+
+            sut.CanResolve<Func<string, INamed>>().ShouldBeTrue();
+
+            sut.Get<Func<string, INamed>>()("given").Name.ShouldBe("given");
+        }
     }
 
     public class DisposableDependency : IDisposable
@@ -359,5 +495,105 @@ namespace Specify.IntegrationTests.ContainerFors
         public SubjectWithFallbackFromUnmockable(FallbackFromUnmockable dependency) => Dependency = dependency;
 
         public FallbackFromUnmockable Dependency { get; }
+    }
+
+    public interface IConstructed
+    {
+        string ConstructorRun { get; }
+        DisposableDependency Dependency { get; }
+    }
+
+    public class NoPublicConstructor
+    {
+        private NoPublicConstructor()
+        {
+        }
+    }
+
+    public class EmptyOrUnsuppliable : IConstructed
+    {
+        public EmptyOrUnsuppliable() => ConstructorRun = "()";
+
+        public EmptyOrUnsuppliable(NoPublicConstructor unsuppliable, DisposableDependency dependency)
+        {
+            ConstructorRun = "(unsuppliable, dependency)";
+            Dependency = dependency;
+        }
+
+        public string ConstructorRun { get; }
+        public DisposableDependency Dependency { get; }
+    }
+
+    public class ThreeConstructors : IConstructed
+    {
+        public ThreeConstructors() => ConstructorRun = "()";
+
+        public ThreeConstructors(DisposableDependency dependency)
+        {
+            ConstructorRun = "(dependency)";
+            Dependency = dependency;
+        }
+
+        public ThreeConstructors(NoPublicConstructor unsuppliable, DisposableDependency dependency)
+        {
+            ConstructorRun = "(unsuppliable, dependency)";
+            Dependency = dependency;
+        }
+
+        public string ConstructorRun { get; }
+        public DisposableDependency Dependency { get; }
+    }
+
+    public class OnlyUnsuppliable : IConstructed
+    {
+        public OnlyUnsuppliable(NoPublicConstructor unsuppliable)
+        {
+        }
+
+        public string ConstructorRun => "(unsuppliable)";
+        public DisposableDependency Dependency => null;
+    }
+
+    public class NoPublicConstructorImplementation : IConstructed
+    {
+        private NoPublicConstructorImplementation()
+        {
+        }
+
+        public string ConstructorRun => "private";
+        public DisposableDependency Dependency => null;
+    }
+
+    public class OptionalName : IConstructed
+    {
+        public OptionalName(DisposableDependency dependency, string name = "unnamed")
+        {
+            ConstructorRun = $"(dependency, name = {name})";
+            Dependency = dependency;
+        }
+
+        public string ConstructorRun { get; }
+        public DisposableDependency Dependency { get; }
+    }
+
+    public interface INamed
+    {
+        string Name { get; }
+    }
+
+    public class Named : INamed
+    {
+        public Named(string name) => Name = name;
+
+        public string Name { get; }
+    }
+
+    public class TakesAFactory : IConstructed
+    {
+        public TakesAFactory(Func<string, Named> factory) =>
+            ConstructorRun = $"(factory: {factory("made by hand").Name})";
+
+        public string ConstructorRun { get; }
+        public DisposableDependency Dependency => null;
     }
 }

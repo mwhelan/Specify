@@ -45,7 +45,8 @@ namespace Specify.Containers
         /// <inheritdoc />
         public void Set<T>() where T : class
         {
-            Container.Register<T>(Reuse.Singleton, ifAlreadyRegistered:IfAlreadyRegistered.Replace);
+            Container.Register<T>(Reuse.Singleton, made: HowToConstruct(),
+                ifAlreadyRegistered: IfAlreadyRegistered.Replace);
             OnRegisteredByUser(typeof(T));
         }
 
@@ -54,7 +55,8 @@ namespace Specify.Containers
             where TService : class
             where TImplementation : class, TService
         {
-            Container.Register<TService, TImplementation>(Reuse.Singleton, ifAlreadyRegistered:IfAlreadyRegistered.Replace);
+            Container.Register<TService, TImplementation>(Reuse.Singleton, made: HowToConstruct(),
+                ifAlreadyRegistered: IfAlreadyRegistered.Replace);
             OnRegisteredByUser(typeof(TService));
         }
 
@@ -71,6 +73,19 @@ namespace Specify.Containers
             return valueToSet;
         }
 
+        // In the container of a test, a type registered by type is built with the same constructor that Specify would
+        // choose for it. The application container keeps DryIoc's own choice.
+        private Made HowToConstruct()
+        {
+            return RegistersConcreteClasses ? Made.Of((FactoryMethodSelector)SelectConstructor) : null;
+        }
+
+        private FactoryMethod SelectConstructor(Request request)
+        {
+            var constructor = ChooseConstructor(request.ImplementationType, new HashSet<Type>(), FuncArgumentsOf(request));
+            return constructor == null ? null : FactoryMethod.Of(constructor);
+        }
+
         /// <summary>
         /// Register multiple implementations of a type.
         /// </summary>
@@ -80,7 +95,7 @@ namespace Specify.Containers
         {
             foreach (var implementationType in implementationTypes)
             {
-                Container.Register(serviceType, implementationType, Reuse.Singleton);
+                Container.Register(serviceType, implementationType, Reuse.Singleton, made: HowToConstruct());
                 OnRegisteredByUser(serviceType);
             }
         }
@@ -150,7 +165,7 @@ namespace Specify.Containers
         {
             if (RegistersConcreteClasses)
             {
-                return CanSupply(type, new HashSet<Type>());
+                return CanSupply(type, new HashSet<Type>(), Type.EmptyTypes);
             }
 
             return ContainerCanResolve(type);
@@ -163,9 +178,10 @@ namespace Specify.Containers
         }
 
         // Answers what Get would do in the container of a test, without creating or registering anything.
-        private bool CanSupply(Type type, HashSet<Type> path)
+        // The given types are those passed in as the arguments of a Func.
+        private bool CanSupply(Type type, HashSet<Type> path, Type[] given)
         {
-            if (_instancesSetByUser.Contains(type))
+            if (given.Contains(type) || _instancesSetByUser.Contains(type))
             {
                 return true;
             }
@@ -179,7 +195,7 @@ namespace Specify.Containers
             var wrapped = WrappedType(type);
             if (wrapped != null)
             {
-                return CanSupply(wrapped, path);
+                return CanSupply(wrapped, path, given.Concat(FuncArgumentsIn(type)).ToArray());
             }
 
             if (!_registeredAutomatically.ContainsKey(type) && HasRegistrationForUnkeyedRequest(type))
@@ -190,7 +206,7 @@ namespace Specify.Containers
                     return ContainerCanResolve(type);
                 }
 
-                return CanBuild(implementation, path);
+                return CanBuild(implementation, path, given);
             }
 
             if (type.IsMockable())
@@ -198,16 +214,18 @@ namespace Specify.Containers
                 return CanMock(type);
             }
 
-            return type.IsBuildableClass() && CanBuild(type, path);
+            return type.IsBuildableClass()
+                   && CanBuild(type, path, BuildsUnregisteredClassesFromArguments ? given : Type.EmptyTypes);
         }
 
-        private bool CanBuild(Type implementationType, HashSet<Type> path)
+        private bool CanBuild(Type implementationType, HashSet<Type> path, Type[] given)
         {
-            return ChooseConstructor(implementationType, path) != null;
+            return ChooseConstructor(implementationType, path, given) != null;
         }
 
-        // The public constructor with the most parameters among those whose parameters can all be supplied.
-        private ConstructorInfo ChooseConstructor(Type type, HashSet<Type> path)
+        // The public constructor with the most parameters among those whose parameters can all be supplied. An optional
+        // parameter can always be supplied, because it has its default value to fall back on.
+        private ConstructorInfo ChooseConstructor(Type type, HashSet<Type> path, Type[] given)
         {
             if (!path.Add(type))
             {
@@ -216,14 +234,15 @@ namespace Specify.Containers
 
             var chosen = type.GetConstructors()
                 .OrderByDescending(x => x.GetParameters().Length)
-                .FirstOrDefault(x => x.GetParameters().All(p => CanSupply(p.ParameterType, path)));
+                .FirstOrDefault(x => x.GetParameters()
+                    .All(p => p.HasDefaultValue || CanSupply(p.ParameterType, path, given)));
             path.Remove(type);
             return chosen;
         }
 
         // Registers in this container everything needed to supply the type, so that each concrete class has one
         // registration, and one instance, however it is first reached.
-        private void Prepare(Type type, HashSet<Type> visited)
+        private void Prepare(Type type, HashSet<Type> visited, params Type[] given)
         {
             if (!visited.Add(type) || _instancesSetByUser.Contains(type))
             {
@@ -236,7 +255,7 @@ namespace Specify.Containers
                 // Only classes go into a collection: an interface nobody supplied leaves it empty.
                 if (!IsCollectionOfServices(type) || wrapped.IsBuildableClass())
                 {
-                    Prepare(wrapped, visited);
+                    Prepare(wrapped, visited, given.Concat(FuncArgumentsIn(type)).ToArray());
                 }
 
                 return;
@@ -251,7 +270,7 @@ namespace Specify.Containers
                 var implementation = RegisteredImplementationOf(type);
                 if (implementation != null)
                 {
-                    PrepareParameters(ChooseConstructor(implementation, new HashSet<Type>()), visited);
+                    PrepareParameters(ChooseConstructor(implementation, new HashSet<Type>(), given), visited);
                 }
             }
             else if (type.IsMockable())
@@ -269,7 +288,7 @@ namespace Specify.Containers
 
         private void RegisterConcreteClass(Type type, HashSet<Type> visited)
         {
-            var constructor = ChooseConstructor(type, new HashSet<Type>());
+            var constructor = ChooseConstructor(type, new HashSet<Type>(), Type.EmptyTypes);
             if (constructor != null)
             {
                 Container.RegisterDelegate(type, resolver => BuildOnce(type, constructor, resolver));
@@ -299,7 +318,7 @@ namespace Specify.Containers
                     return existing;
                 }
 
-                var arguments = constructor.GetParameters().Select(x => resolver.Resolve(x.ParameterType)).ToArray();
+                var arguments = constructor.GetParameters().Select(x => ArgumentFor(x, resolver)).ToArray();
                 var instance = Invoke(constructor, arguments);
                 _built.Add(type, instance);
                 if (instance is IDisposable disposable)
@@ -309,6 +328,13 @@ namespace Specify.Containers
 
                 return instance;
             }
+        }
+
+        private object ArgumentFor(ParameterInfo parameter, IResolver resolver)
+        {
+            var useDefault = parameter.HasDefaultValue
+                             && !CanSupply(parameter.ParameterType, new HashSet<Type>(), Type.EmptyTypes);
+            return useDefault ? parameter.DefaultValue : resolver.Resolve(parameter.ParameterType);
         }
 
         private static object Invoke(ConstructorInfo constructor, object[] arguments)
@@ -359,6 +385,31 @@ namespace Specify.Containers
         {
             return type.IsArray || (type.IsCollection() && IsGenericWrapper(type));
         }
+
+        // The arguments that a Func type passes to what it creates.
+        private static IEnumerable<Type> FuncArgumentsIn(Type type)
+        {
+            return type.IsConstructedGenericType && type.Namespace == "System" && type.Name.StartsWith("Func`")
+                ? type.GenericTypeArguments.Take(type.GenericTypeArguments.Length - 1)
+                : Enumerable.Empty<Type>();
+        }
+
+        // The arguments of every Func through which DryIoc is making this request.
+        private static Type[] FuncArgumentsOf(Request request)
+        {
+            var arguments = new List<Type>();
+            for (var parent = request.DirectParent; !parent.IsEmpty; parent = parent.DirectParent)
+            {
+                arguments.AddRange(FuncArgumentsIn(parent.ServiceType));
+            }
+
+            return arguments.ToArray();
+        }
+
+        /// <summary>
+        /// Whether the arguments of a Func can complete the constructor of a class that nobody registered.
+        /// </summary>
+        private protected virtual bool BuildsUnregisteredClassesFromArguments => false;
 
         /// <summary>
         /// Whether a stand-in can be supplied for an unregistered interface or abstract class.
@@ -412,10 +463,11 @@ namespace Specify.Containers
             if (implementationType.IsBuildableClass() && path.Add(implementationType))
             {
                 // A class with a constructor that can be supplied is not itself the gap.
-                var constructor = CanBuild(implementationType, new HashSet<Type>())
+                var constructor = CanBuild(implementationType, new HashSet<Type>(), Type.EmptyTypes)
                     ? null
                     : implementationType.GreediestConstructor();
-                var parameter = constructor?.GetParameters().FirstOrDefault(x => !CanResolve(x.ParameterType));
+                var parameter = constructor?.GetParameters()
+                    .FirstOrDefault(x => !x.HasDefaultValue && !CanResolve(x.ParameterType));
                 if (parameter != null)
                 {
                     return FindGap(parameter.ParameterType, implementationType, parameter.Name, path);
