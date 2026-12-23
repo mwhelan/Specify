@@ -18,4 +18,8 @@ Keeping the copy.
 
 ## Consequences
 
-There is no constructor injection into scenarios from the container.
+Specify used to build a second scenario object from its container, which allowed a scenario's constructor to be filled from the container: constructor injection into the scenario class. That was a deliberate feature, and this decision removes it.
+
+Instead, ask for what the scenario needs inside it, with `The<T>()` or `Container.Get<T>()` in a step.
+
+The feature may return, most likely through the test framework's own way of constructing test classes where it has one, or with a parameterless constructor alongside.
