@@ -10,6 +10,9 @@ namespace Specify.Containers
     /// </summary>
     public class DryContainer : IContainer, IExplainResolutionFailures
     {
+        private readonly HashSet<Type> _registeredAutomatically = new HashSet<Type>();
+        private readonly HashSet<Type> _instancesSetByUser = new HashSet<Type>();
+
         /// <summary>
         /// Initializes a new instance of the <see cref="DryContainer"/> class.
         /// </summary>
@@ -23,6 +26,12 @@ namespace Specify.Containers
         /// The DryIoc container.
         /// </summary>
         public DryIoc.IContainer Container { get; }
+
+        /// <summary>
+        /// True for the container of a single test, which keeps one instance of each concrete class it is asked for.
+        /// False for the application container, so that nothing is shared between tests by being asked for there.
+        /// </summary>
+        internal bool RegistersConcreteClasses { get; set; }
 
         /// <inheritdoc />
         public void Set<T>() where T : class
@@ -48,7 +57,7 @@ namespace Specify.Containers
             OnRegisteredByUser(typeof(T));
             if (key == null)
             {
-                OnInstanceSetByUser(typeof(T));
+                _instancesSetByUser.Add(typeof(T));
             }
             return valueToSet;
         }
@@ -106,6 +115,11 @@ namespace Specify.Containers
         /// <inheritdoc />
         public virtual object Get(Type serviceType, string key = null)
         {
+            if (RegistersConcreteClasses && !_registeredAutomatically.Contains(serviceType))
+            {
+                RegisterIfNecessary(serviceType, new HashSet<Type>());
+            }
+
             if (key == null)
             {
                 return Container.Resolve(serviceType);
@@ -130,16 +144,77 @@ namespace Specify.Containers
             return isResolvable;
         }
 
+        // Registers what is needed to supply the type: a registration for an unregistered concrete class, so that
+        // there is one instance of it per container, and whatever its constructor parameters need by the same rule.
+        private void RegisterIfNecessary(Type serviceType, HashSet<Type> visited)
+        {
+            if (!visited.Add(serviceType) || _instancesSetByUser.Contains(serviceType))
+            {
+                return;
+            }
+
+            if (serviceType.IsMockable())
+            {
+                if (!HasRegistrationForUnkeyedRequest(serviceType))
+                {
+                    SupplyMissingAbstraction(serviceType);
+                }
+                return;
+            }
+
+            if (!serviceType.IsBuildableClass())
+            {
+                return;
+            }
+
+            var constructor = serviceType.GreediestConstructor();
+            if (constructor == null)
+            {
+                return;
+            }
+
+            if (!HasRegistrationForUnkeyedRequest(serviceType))
+            {
+                Container.Register(serviceType, Reuse.Singleton);
+                _registeredAutomatically.Add(serviceType);
+            }
+
+            foreach (var parameterInfo in constructor.GetParameters())
+            {
+                if (!HasRegistrationForUnkeyedRequest(parameterInfo.ParameterType))
+                {
+                    RegisterIfNecessary(parameterInfo.ParameterType, visited);
+                }
+            }
+        }
+
         /// <summary>
-        /// Called after the user registers a service type, so a derived container can drop anything it tracked for that type.
+        /// Called for an unregistered interface or abstract class. There is nothing to supply without a mocking library.
         /// </summary>
-        /// <param name="serviceType">The service type that was registered.</param>
-        private protected virtual void OnRegisteredByUser(Type serviceType)
+        /// <param name="serviceType">The interface or abstract class.</param>
+        private protected virtual void SupplyMissingAbstraction(Type serviceType)
         {
         }
 
-        private protected virtual void OnInstanceSetByUser(Type serviceType)
+        private protected void RegisterAutomatically(Type serviceType, object instance)
         {
+            Container.RegisterDelegate(serviceType, _ => instance, ifAlreadyRegistered: IfAlreadyRegistered.Replace);
+            _registeredAutomatically.Add(serviceType);
+        }
+
+        private protected bool HasRegistrationForUnkeyedRequest(Type type)
+        {
+            // Wrapper check also covers the wrapper's generic definition (Lazy<>, Func<>, IResolver and the other container interfaces).
+            return Container.IsRegistered(type, factoryType: FactoryType.Wrapper)
+                   || Container.IsRegistered(type, DefaultKey.Value)
+                   || (type.IsConstructedGenericType
+                       && Container.IsRegistered(type.GetGenericTypeDefinition(), DefaultKey.Value));
+        }
+
+        private void OnRegisteredByUser(Type serviceType)
+        {
+            _registeredAutomatically.Remove(serviceType);
+            _instancesSetByUser.Remove(serviceType);
         }
 
         /// <inheritdoc />

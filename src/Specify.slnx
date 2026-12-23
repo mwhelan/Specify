@@ -20,6 +20,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Specify.IntegrationTests/Specify.IntegrationTests.csproj" />
+    <Project Path="tests/Specify.NoMockingLibrary.Tests/Specify.NoMockingLibrary.Tests.csproj" />
     <Project Path="tests/Specify.Tests/Specify.Tests.csproj" />
   </Folder>
 </Solution>

@@ -173,7 +173,7 @@ namespace Specify
 
         private InterfaceResolutionException ResolutionFailure(Exception innerException, Type serviceType)
         {
-            return new InterfaceResolutionException(innerException, serviceType, FindGap(serviceType));
+            return new InterfaceResolutionException(innerException, serviceType, typeof(TSut), FindGap(serviceType));
         }
 
         private ResolutionGap FindGap(Type serviceType)

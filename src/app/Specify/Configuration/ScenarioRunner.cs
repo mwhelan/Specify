@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging;
@@ -21,10 +22,11 @@ namespace Specify.Configuration
             _testEngine.Execute(testObject);
         }
 
-        public void BeforeAllScenarios()
+        public void BeforeAllScenarios(Action initialised = null)
         {
             // Initialising gives Specify's logging gateway the bootstrapper's logger factory, so log after it.
             Configuration.InitializeSpecify();
+            initialised?.Invoke();
 
             this.Log().LogDebug("BeforeAllScenarios");
 

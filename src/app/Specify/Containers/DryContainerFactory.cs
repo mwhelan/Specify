@@ -15,21 +15,11 @@ namespace Specify.Containers
                 mockFactory = new NullMockFactory();
             }
 
-            Container container;
-
-            if (mockFactory is NullMockFactory)
-            {
-                container = new Container(rules => rules
-                    .WithoutThrowOnRegisteringDisposableTransient()
-                    .With(FactoryMethod.ConstructorWithResolvableArguments)); // handle multiple constructors
-            }
-            else
-            {
-                container = new Container(rules => rules
-                    .WithConcreteTypeDynamicRegistrations()
-                    .WithoutThrowOnRegisteringDisposableTransient()
-                    .With(FactoryMethod.ConstructorWithResolvableArguments)); // handle multiple constructors
-            }
+            // Concrete classes are built without being registered, in both modes, one instance per container.
+            var container = new Container(rules => rules
+                .WithConcreteTypeDynamicRegistrations(reuse: Reuse.Singleton)
+                .WithoutThrowOnRegisteringDisposableTransient()
+                .With(FactoryMethod.ConstructorWithResolvableArguments)); // handle multiple constructors
 
             RegisterScenarios(container);
             RegisterScenarioContainer(container, mockFactory);
@@ -64,7 +54,7 @@ namespace Specify.Containers
             if (mockFactory.GetType() == typeof(NullMockFactory))
             {
                 container.RegisterDelegate<IContainer>(r => 
-                    new DryContainer(CreateChildContainer(container)));
+                    new DryContainer(CreateChildContainer(container)) { RegistersConcreteClasses = true });
                 
                 this.Log()
                     .LogDebug("Registered {ScenarioContainer} for IContainer", "DryContainer");

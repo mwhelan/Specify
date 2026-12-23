@@ -24,7 +24,7 @@ namespace Specify
             Configuration = scanner.GetConfiguration();
 
             _scenarioRunner = new ScenarioRunner(Configuration, new BddfyTestEngine());
-            _scenarioRunner.BeforeAllScenarios();
+            _scenarioRunner.BeforeAllScenarios(() => StartedConfigurations.Add(Configuration));
         }
     }
 }
