@@ -10,6 +10,8 @@ When I first started using BDDfy for acceptance testing, I would use a different
 [![NuGet (stable)](https://img.shields.io/nuget/v/specify.svg)](https://www.nuget.org/packages/Specify) 
 [![NuGet (latest)](https://img.shields.io/nuget/vpre/specify.svg)](https://www.nuget.org/packages/Specify) 
 
+Specify targets .NET 10 (`net10.0`) and is tested on .NET 10 and .NET 11.
+
 ## Overview of Features
 * Tests use a context-specification style, with a class per scenario.
 * SUT factory with pluggable auto-mocking or Ioc containers. There is transparent built-in support for [NSubstitute](http://nsubstitute.github.io/), [Moq](https://github.com/Moq/moq4), and [FakeItEasy](http://fakeiteasy.github.io/).
