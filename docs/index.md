@@ -12,7 +12,7 @@ Specify provides you with a consistent Given When Then, class per scenario, styl
 
 ![Unit test and BDD test reports](consistent-reporting.png)
 
-Specify also provides a consistent API to use a Container in your tests, with the underlying container behaving very differently as it might be an auto mocking container or your application's IoC container, depending on how you configure Specify to run. The container is built once at the start of the test run and then a child container is created for each test so that you can customize it on a per test basis. 
+Specify also provides a consistent API to use a Container in your tests, with the underlying container behaving very differently as it might be an auto mocking container or your application's IoC container, depending on how you configure Specify to run. The container is built once for each test assembly and then a child container is created for each test so that you can customize it on a per test basis. 
 
 You can read more about this use of containers in tests [here](https://lostechies.com/jimmybogard/2012/03/19/integrating-and-isolating-the-container-in-tests/).
 

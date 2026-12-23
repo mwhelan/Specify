@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging;
@@ -17,15 +18,15 @@ namespace Specify.Configuration
 
         public void Execute<TSut>(IScenario<TSut> testObject, string scenarioTitle = null) where TSut : class
         {
-            var scenario = (IScenario<TSut>) Configuration.ApplicationContainer.Get(testObject.GetType());
-            scenario.SetContainer(Configuration.ApplicationContainer);
-            _testEngine.Execute(scenario);
+            testObject.SetContainer(Configuration.ApplicationContainer);
+            _testEngine.Execute(testObject);
         }
 
-        public void BeforeAllScenarios()
+        public void BeforeAllScenarios(Action initialised = null)
         {
             // Initialising gives Specify's logging gateway the bootstrapper's logger factory, so log after it.
             Configuration.InitializeSpecify();
+            initialised?.Invoke();
 
             this.Log().LogDebug("BeforeAllScenarios");
 
@@ -40,6 +41,11 @@ namespace Specify.Configuration
         public void AfterAllScenarios()
         {
             this.Log().LogDebug("AfterAllScenarios");
+
+            if (_actions == null)
+            {
+                return;
+            }
 
             foreach (var action in _actions.OrderByDescending(x => x.Order))
             {

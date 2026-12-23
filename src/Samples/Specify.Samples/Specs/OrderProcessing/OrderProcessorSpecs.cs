@@ -11,6 +11,9 @@ namespace Specify.Samples.Specs.OrderProcessing
         {
             protected void Given_the_item_is_available()
             {
+                // Publisher is a concrete class, so it is real unless the test supplies a substitute.
+                SetThe(Substitute.For<Publisher>());
+
                 The<IInventory>().IsQuantityAvailable("TestPart", 10).Returns(true);
             }
         }

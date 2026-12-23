@@ -4,6 +4,7 @@ using DryIoc;
 using NUnit.Framework;
 using Shouldly;
 using Specify.Containers;
+using Specify.Exceptions;
 using Specify.Mocks;
 using Specify.Tests.Stubs;
 
@@ -53,14 +54,13 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        public void Get_for_a_non_sealed_class_that_is_not_a_dependency_returns_a_mock()
+        public void Get_for_a_non_sealed_class_that_is_not_a_dependency_returns_a_real_instance()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
 
             var result = sut.Get<Foo>();
 
-            result.GetType().ShouldNotBe(typeof(Foo));
-            typeof(Foo).IsAssignableFrom(result.GetType()).ShouldBe(true);
+            result.GetType().ShouldBe(typeof(Foo));
         }
 
         [Test]
@@ -75,13 +75,13 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        public void Get_by_type_for_a_non_sealed_class_returns_a_mock()
+        public void Get_by_type_for_a_non_sealed_class_returns_a_real_instance()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
 
             var result = sut.Get(typeof(Foo));
 
-            result.GetType().ShouldNotBe(typeof(Foo));
+            result.GetType().ShouldBe(typeof(Foo));
             ReferenceEquals(result, sut.Get(typeof(Foo))).ShouldBe(true);
         }
 
@@ -255,15 +255,117 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        public void Get_returns_a_registered_mock_without_scanning_its_constructor_again()
+        public void The_subject_holds_a_real_instance_of_a_non_sealed_class_dependency()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
 
-            var first = sut.Get<ClassWithGreedyConstructor>();
-            var second = sut.Get<ClassWithGreedyConstructor>();
+            var subject = sut.SystemUnderTest;
 
-            first.ShouldNotBeNull();
-            ReferenceEquals(first, second).ShouldBe(true);
+            subject.Dependency.GetType().ShouldBe(typeof(MockableDependency));
+        }
+
+        [Test]
+        public void A_substitute_set_before_the_subject_is_created_is_what_the_subject_holds()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+            var substitute = (MockableDependency)typeof(TMockFactory).Create<IMockFactory>()
+                .CreateMock(typeof(MockableDependency));
+
+            sut.Set(substitute);
+
+            ReferenceEquals(sut.SystemUnderTest.Dependency, substitute).ShouldBe(true);
+        }
+
+        [Test]
+        public void A_subject_whose_dependency_needs_a_string_cannot_be_created_and_the_message_says_why()
+        {
+            var sut = CreateSut<SubjectWithUnbuildableDependency>();
+
+            var exception = Should.Throw<InterfaceResolutionException>(() => { var _ = sut.SystemUnderTest; });
+
+            exception.Message.ShouldContain(typeof(NeedsArgs).FullName);
+            exception.Message.ShouldContain("constructor parameter 'required'");
+            exception.Message.ShouldContain("Set an instance");
+            exception.InnerException.ShouldNotBeNull();
+        }
+
+        [Test]
+        public void Get_returns_an_object_set_by_the_user_without_examining_its_constructor()
+        {
+            var container = CreateMockingContainer();
+            var sut = new ContainerFor<SubjectWithClassDependency>(container);
+            var instance = new ClassWithGreedyConstructor();
+            sut.Set(instance);
+
+            ReferenceEquals(sut.Get<ClassWithGreedyConstructor>(), instance).ShouldBe(true);
+            container.Container.IsRegistered<NeedsArgs>().ShouldBe(false);
+        }
+
+        [Test]
+        public void A_class_with_a_constructor_that_cannot_be_supplied_is_built_with_one_that_can()
+        {
+            var sut = CreateSut<SubjectWithClassDependency>();
+
+            sut.CanResolve<ClassWithGreedyConstructor>().ShouldBe(true);
+            sut.Get<ClassWithGreedyConstructor>().ShouldNotBeNull();
+        }
+
+        [Test]
+        public void A_concrete_dependency_of_a_concrete_dependency_is_real_and_its_interfaces_are_mocked()
+        {
+            var sut = CreateSut<SubjectWithNestedDependency>();
+
+            var subject = sut.SystemUnderTest;
+
+            subject.Dependency.GetType().ShouldBe(typeof(ConcreteWithInterfaceDependency));
+            ReferenceEquals(subject.Dependency, sut.Get<ConcreteWithInterfaceDependency>()).ShouldBe(true);
+            ReferenceEquals(subject.Dependency.Dependency, sut.Get<IFoo>()).ShouldBe(true);
+        }
+
+        [Test]
+        public void The_container_itself_mocks_an_abstract_class()
+        {
+            var container = CreateMockingContainer();
+
+            var result = container.Get<AbstractMockableDependency>();
+
+            result.ShouldNotBeNull();
+        }
+
+        [Test]
+        public void Each_test_gets_its_own_instance_even_if_the_application_container_already_built_one()
+        {
+            var applicationContainer = new DryContainerFactory()
+                .Create(typeof(TMockFactory).Create<IMockFactory>());
+            var fromApplication = applicationContainer.Resolve<MockableDependency>();
+
+            var first = new ContainerFor<SubjectWithClassDependency>(applicationContainer.Resolve<IContainer>());
+            var second = new ContainerFor<SubjectWithClassDependency>(applicationContainer.Resolve<IContainer>());
+
+            ReferenceEquals(first.SystemUnderTest.Dependency, second.SystemUnderTest.Dependency).ShouldBe(false);
+            ReferenceEquals(first.SystemUnderTest.Dependency, fromApplication).ShouldBe(false);
+        }
+
+        [Test]
+        public void CanResolve_is_false_for_what_Get_cannot_supply()
+        {
+            var sut = CreateSut<SubjectWithUnbuildableDependency>();
+
+            sut.CanResolve<NeedsArgs>().ShouldBe(false);
+            sut.CanResolve<SubjectWithUnbuildableDependency>().ShouldBe(false);
+            sut.CanResolve<string>().ShouldBe(false);
+            sut.CanResolve(typeof(int)).ShouldBe(false);
+        }
+
+        [Test]
+        public void CanResolve_is_true_for_what_Get_can_supply()
+        {
+            var sut = CreateSut<SubjectWithNestedDependency>();
+
+            sut.CanResolve<IFoo>().ShouldBe(true);
+            sut.CanResolve<AbstractMockableDependency>().ShouldBe(true);
+            sut.CanResolve<MockableDependency>().ShouldBe(true);
+            sut.CanResolve<SubjectWithNestedDependency>().ShouldBe(true);
         }
 
         [Test]
@@ -279,27 +381,28 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        public void A_type_registered_by_the_user_after_being_auto_mocked_is_built_for_real_with_its_dependencies_mocked()
+        public void A_type_registered_by_the_user_after_being_built_automatically_is_built_with_its_dependencies_mocked()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
 
-            var mock = sut.Get<RealAfterMock>();
-            mock.GetType().ShouldNotBe(typeof(RealAfterMock));
+            var automatic = sut.Get<RealAfterMock>();
+            automatic.GetType().ShouldBe(typeof(RealAfterMock));
 
             sut.Set<RealAfterMock>();
             var real = sut.Get<RealAfterMock>();
 
             real.GetType().ShouldBe(typeof(RealAfterMock));
+            real.ShouldNotBeSameAs(automatic);
             real.Dependency.ShouldNotBeNull();
         }
 
         [Test]
-        public void An_instance_set_by_the_user_after_an_auto_mock_replaces_it()
+        public void An_instance_set_by_the_user_after_an_automatic_one_replaces_it()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
 
-            var mock = sut.Get<RealAfterMock>();
-            mock.GetType().ShouldNotBe(typeof(RealAfterMock));
+            var automatic = sut.Get<RealAfterMock>();
+            automatic.GetType().ShouldBe(typeof(RealAfterMock));
 
             var instance = new RealAfterMock();
             sut.Set(instance);

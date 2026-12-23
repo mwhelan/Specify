@@ -28,8 +28,8 @@ namespace Specify.Configuration
 
         /// <summary>
         /// By default, Specify will detect NSubstitute, FakeItEasy and Moq, in that order.
-        /// If none are found, or null is returned as the mock factory, then the full TinyIoc 
-        /// container will be used without mocking and you will have to configure its dependencies. 
+        /// If none are found, the DryIoc container is used without mocking: concrete classes are built for real, and
+        /// you have to supply any interface or abstract class, in the test or in the configuration class.
         /// </summary>
         /// <returns>IMockFactory.</returns>
         public IMockFactory MockFactory

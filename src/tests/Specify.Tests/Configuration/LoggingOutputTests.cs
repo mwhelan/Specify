@@ -119,9 +119,9 @@ namespace Specify.Tests.Configuration
         [Test]
         public void constructing_an_InterfaceResolutionException_writes_an_error_naming_the_type()
         {
-            // The exception reads Specify's configuration while it builds its message, which starts Specify
-            // the first time. Start it before capturing so that start-up does not happen mid-test.
-            Host.Configuration.Should().NotBeNull();
+            // The exception's message includes the configuration when Specify has started. Start it before
+            // capturing so that the test sees the same message however the tests are ordered.
+            Host.Start(GetType().Assembly).Should().NotBeNull();
             using var capture = LogCapture.Start();
             capture.ConnectToGateway();
 

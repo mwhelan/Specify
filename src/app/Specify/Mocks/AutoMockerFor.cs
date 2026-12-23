@@ -1,3 +1,6 @@
+using System;
+using System.Reflection;
+
 namespace Specify.Mocks
 {
     /// <summary>
@@ -10,12 +13,18 @@ namespace Specify.Mocks
         /// <summary>
         /// Initializes a new instance of the <see cref="AutoMockerFor{TSut}"/> class.
         /// </summary>
-        public AutoMockerFor()
-            : base(CreateContainer()) { }
+        /// <param name="testAssembly">The assembly that contains the test, whose configuration is used.</param>
+        public AutoMockerFor(Assembly testAssembly)
+            : base(CreateContainer(testAssembly)) { }
 
-        private static IContainer CreateContainer()
+        private static IContainer CreateContainer(Assembly testAssembly)
         {
-            return Host.Configuration.ApplicationContainer.Get<IContainer>();
+            if (testAssembly == null)
+            {
+                throw new ArgumentNullException(nameof(testAssembly));
+            }
+
+            return Host.Start(testAssembly).Configuration.ApplicationContainer.Get<IContainer>();
         }
     }
 }

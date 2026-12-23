@@ -1,147 +1,188 @@
-# Bootstrapper class
-You configure Specify using a bootstrapper class that provides one convenient place for configuration. 
+# Configuration
 
-The bootstrapper class lets you configure the following items:
+Specify works without any configuration. To change how it behaves, add a configuration class to your test project: a public class that derives from `DefaultBootstrapper`.
 
-- **Html Report**: The configuration values for the BDDfy HTML report.
-- **Logging**: A flag to specify whether logging of scenarios is enabled. If so, Specify adds a BDDfy processor to log the results of each scenario using LibLog.
-- **Application Container**: Gets the IoC container that will be used for the lifetime of the application. This is the container that stores all of the scenarios you write and any other services you want to register. This would be the TinyIoc container for Specify, Autofac for the Autofac plugin, or you could write an adapter for a different IoC container. The bootstrapper class has a virtual ConfigureContainer method which you can override to register services in the container. You can also override the BuildApplicationContainer method, but you should only do that if you are using a different IoC container.
-- **Mocking Framework**: Specify will automatically detect if you are using NSubstitute, Moq, or FakeItEasy (in that order). If you want to change which one Specify selects you are able to override the selection.
-- **PerAppDomainActions**: Set actions that will be run before and after all the scenarios (at the beginning/end of AppDomain).
-- **PerScenarioActions**: Set actions that will be run before and after each scenario.
+```csharp
+using Specify.Configuration;
 
-## SpecifyBootstrapper.cs File
-The `SpecifyBootstrapper.cs` file is injected into your test project when you install Specify. (You are free to rename it to anything you like. The important thing is that it inherits from the `IBootstrapSpecify` interface). The SpecifyBootstrapper.cs file actually inherits from the DefaultBootstrapper base class which takes care of wiring up the in-built TinyIoc container. You can add items to the TinyIoc container that you want to be available for every test in the `ConfigureContainer` method.
-
-    /// <summary>
-    /// The startup class to configure Specify with the default TinyIoc container. 
-    /// Make any changes to the default configuration settings in this file.
-    /// </summary>
-    public class SpecifyBootstrapper : DefaultBootstrapper
+public class SpecifyConfig : DefaultBootstrapper
+{
+    public SpecifyConfig()
     {
-        public SpecifyBootstrapper()
-        {
-            LoggingEnabled = true;
-            HtmlReport.ReportHeader = "Specify Examples";
-            HtmlReport.ReportDescription = "Unit Specifications";
-            HtmlReport.OutputPath = Path.GetDirectoryName(GetType().GetTypeInfo().Assembly.Location);
-
-            Log.Logger = new LoggerConfiguration()
-                .MinimumLevel.Debug()
-                .WriteTo.LiterateConsole()
-                .WriteTo.RollingFile("log-{Date}.txt")
-                .CreateLogger();
-        }
-
-        /// <summary>
-        /// Register any additional items into the TinyIoc container or leave it as it is. 
-        /// </summary>
-        /// <param name="container">The <see cref="TinyIoCContainer"/> container.</param>
-        public override void ConfigureContainer(TinyIoCContainer container)
-        {
-
-        }
+        HtmlReport.ReportHeader = "Contoso University";
+        HtmlReport.ReportDescription = "Unit Specifications";
     }
+}
+```
 
-If you use a Specify plugin, then that will have its own bootstrapper class, which you should use. For example, if you use Specify.Autofac, then it will inject a SpecifyAutofacBootstrapper.cs file for you to bootstrap the application with. The difference is that it will wire up the Autofac container and so the ConfigureContainer method will provide an Autofac `ContainerBuilder` parameter instead of the TinyIoc container.
+## How the configuration class is found
 
-    /// <summary>
-    /// Register any additional items into the Autofac container using the ContainerBuilder or leave it as it is. 
-    /// </summary>
-    /// <param name="builder">The Autofac <see cref="ContainerBuilder"/>.</param>
-    public override void ConfigureContainer(ContainerBuilder builder)
+Specify looks for it among the public types of the test assembly only. A class counts if it is public, implements `IBootstrapSpecify`, is not abstract or open generic, and has a public parameterless constructor. With none, `DefaultBootstrapper` is used. With two or more, start-up fails and names them. A class in a referenced library is not found; declare a class in the test project that derives from it.
+
+[How Specify starts](how-it-works/start-up.md) describes this in full.
+
+## The default container
+
+The default container is [DryIoc](https://github.com/dadhi/DryIoc). Specify builds one application container for the test assembly, and each test gets a container of its own created from it. Override `ConfigureContainer` to register the services that every test should have.
+
+```csharp
+using DryIoc;
+using Specify.Configuration;
+
+public interface IClock
+{
+    System.DateTime Now { get; }
+}
+
+public class SystemClock : IClock
+{
+    public System.DateTime Now => System.DateTime.Now;
+}
+
+public class SpecifyConfig : DefaultBootstrapper
+{
+    public override void ConfigureContainer(Container container)
     {
-        builder.RegisterModule<SubcutaneousTestsAutofacModule>();
+        container.Register<IClock, SystemClock>(Reuse.Singleton);
     }
+}
+```
+
+What the container gives the subject for each kind of dependency is described in [System Under Test](concepts-system-under-test.md#what-the-subject-is-given).
+
+## Mocking libraries
+
+Specify looks for a mocking library in this order and uses the first one it finds: NSubstitute, FakeItEasy, Moq. It then supplies a mock for each interface or abstract class that nobody else has supplied.
+
+To choose a different one, for example when another package brings NSubstitute into a project whose tests use Moq, set `MockFactory`:
+
+```csharp
+using Specify.Configuration;
+using Specify.Mocks;
+
+public class SpecifyConfig : DefaultBootstrapper
+{
+    public SpecifyConfig()
+    {
+        MockFactory = new MoqMockFactory();
+    }
+}
+```
+
+For another mocking library, implement `IMockFactory` (`MockProviderName`, `IsProviderAvailable` and `CreateMock`) and set it the same way.
+
+### With no mocking library
+
+Specify works without one. Concrete classes are built for real. An interface or abstract class that nobody has supplied stops the test with an `InterfaceResolutionException` that names it. Set an instance in the test, register an implementation in the configuration class, or add one of the mocking libraries.
+
+## The Autofac add-on
+
+The [Specify.Autofac](https://www.nuget.org/packages/Specify.Autofac/) package uses Autofac as the container. Referencing the package is not enough: declare a public class in the test project that derives from `DefaultAutofacBootstrapper`.
+
+```csharp
+using Autofac;
+using Specify.Autofac;
+
+public class OrderService
+{
+}
+
+public class SpecifyConfig : DefaultAutofacBootstrapper
+{
+    public override ContainerBuilder ConfigureContainerForApplication()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<OrderService>();
+        return builder;
+    }
+}
+```
+
+With a mocking library, this container builds concrete classes for real and mocks unregistered interfaces. Without one, register everything the test asks for, including the subject. Autofac containers cannot be changed once built, so `SetThe` is not supported: register what you need in `ConfigureContainerForApplication`.
 
 ## Html Report
-You can configure the report in the bootstrapper constructor using the HtmlReport property.
 
-    public class SpecifyBootstrapper : DefaultBootstrapper
+Configure the BDDfy HTML report with the `HtmlReport` property in the constructor. It extends BDDfy's `DefaultHtmlReportConfiguration`, and adds `ReportType`, which is `Classic` or `Metro`.
+
+```csharp
+using Specify.Configuration;
+
+public class SpecifyConfig : DefaultBootstrapper
+{
+    public SpecifyConfig()
     {
-        public SpecifyBootstrapper()
-        {
-            HtmlReport.ReportHeader = "Contoso University";
-            HtmlReport.ReportDescription = "Unit Specifications";
-            HtmlReport.ReportType = HtmlReportConfiguration.HtmlReportType.Metro;
-            HtmlReport.OutputFileName = "metro.html";
-        }
-		...
+        HtmlReport.ReportType = HtmlReportConfiguration.HtmlReportType.Metro;
+        HtmlReport.OutputFileName = "metro.html";
+    }
+}
+```
+
+## Logging
+
+Set `LoggerFactory` to the logger factory your application already uses, and `LoggingEnabled` to `true` to log every scenario and step. See [How logging works](how-it-works/logging.md).
+
+## Per-application actions
+
+An action that runs once for the test assembly: `Before` when Specify starts, `After` when the process unloads. Implement `IPerApplicationAction` and register it in `ConfigureContainer`.
+
+```csharp
+using DryIoc;
+using Specify.Configuration;
+
+public class RebuildDatabaseAction : IPerApplicationAction
+{
+    public int Order { get; set; }
+
+    public void Before()
+    {
+        // rebuild the database
     }
 
-This extends the BDDfy `DefaultHtmlReportConfiguration` class, so you can configure everything on the report that BDDfy lets you configure. In addition, you can set the `ReportType` to `Classic` or `Metro`.
-
-## Mocking Framework
-Say, for example, that you wanted to use Moq for mocking and that you were also using TestStack's test data library [Dossier](https://dossier.readme.io/), which has a dependency on NSubstitute. Specify would attempt to resolve requested services using NSubstitute, by convention, even though your specifications are using the Moq syntax. No worries, simply set the bootstrapper's `MockFactory` property to an instance of an object that implements IMockFactory. For example:
-
-    MockFactory = new MoqMockFactory();
-
-Specify has three built-in mock factory implementations, for NSubstitute, Moq, and FakeItEasy. If you want to plug in a different mocking framework, just implement this simple interface:
-
-    public interface IMockFactory
+    public void After()
     {
-        object CreateMock(Type type);
+    }
+}
+
+public class SpecifyConfig : DefaultBootstrapper
+{
+    public override void ConfigureContainer(Container container)
+    {
+        container.Register<IPerApplicationAction, RebuildDatabaseAction>();
+    }
+}
+```
+
+## Per-scenario actions
+
+An action that runs before and after each scenario it applies to. `Before` receives the scenario, whose `Container` is the test's own.
+
+```csharp
+using System;
+using DryIoc;
+using Specify;
+using Specify.Configuration;
+
+public class ResetDatabaseAction : IPerScenarioAction
+{
+    public int Order { get; set; }
+
+    public bool ShouldExecute(Type type) => type.IsStoryScenario();
+
+    public void Before<TSut>(IScenario<TSut> scenario) where TSut : class
+    {
+        // reset the data
     }
 
-## Per Application Actions
-Represent an action to be performed once per Application (before and after scenarios are run). Just create a class that implements the `IPerApplicationAction` interface. (This used to be called `IPerAppDomainAction` in earlier iterations of Specify, but with the advent of .Net Core this is less appropriate).
-
-    public interface IPerApplicationAction
+    public void After()
     {
-        void Before();
-        void After();
     }
+}
 
-For example, if you wanted to rebuild the database before all the tests ran:
-
-    public class RebuildDatabaseAction : IPerApplicationAction
+public class SpecifyConfig : DefaultBootstrapper
+{
+    public override void ConfigureContainer(Container container)
     {
-        public void Before()
-        {
-            Db.RebuildDatabase();
-        }
-
-        public void After()
-        {
-            // do nothing
-        }
+        container.Register<IPerScenarioAction, ResetDatabaseAction>();
     }
-
-And then add an instance of the class in the constructor of the bootstrapper:
-
-	PerAppDomainActions.Add(new RestDatabaseAction());
-            
-## Per Scenario Actions
-Similar to the per Application action, but represents an action to be performed before and after each scenario. The  PerScenario action has access to the child container that is created for that particular scenario. Just create a class that implements the `IPerScenarioActions` interface.
-
-    public interface IPerScenarioActions
-    {
-        void Before(IContainer container);
-        void After();
-    }
-
-For example, if you wanted to reset the database data before each test (using Respawn):
-
-    public class ResetDatabaseAction : IPerScenarioActions
-    {
-        public void Before(IContainer container)
-        {
-            var checkpoint = new Checkpoint
-            {
-                SchemasToExclude = new[] { "RoundhousE" },
-                TablesToIgnore = new[] { "sysdiagrams", "__MigrationHistory" }
-            };
-
-            checkpoint.Reset(Db.ConnectionString);
-        }
-
-        public void After()
-        {
-            // do nothing
-        }
-    }
-
-
-Again, you can add an instance of the action in the constructor of the bootstrapper.
-
-	PerScenarioActions.Add(new ResetDatabaseAction());
+}
+```

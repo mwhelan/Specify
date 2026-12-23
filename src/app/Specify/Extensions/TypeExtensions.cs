@@ -221,6 +221,50 @@ namespace Specify
             return type.GetTypeInfo().IsClass;
         }
 
+        /// <summary>
+        /// Determines whether the type is a class that a container can construct.
+        /// </summary>
+        internal static bool IsBuildableClass(this Type type)
+        {
+            return type.IsClass()
+                   && !type.IsTypeAbstract()
+                   && !type.IsArray
+                   && !type.ContainsGenericParameters
+                   && type != typeof(string)
+                   && !typeof(Delegate).IsAssignableFrom(type);
+        }
+
+        /// <summary>
+        /// Determines whether the type is one that a mocking library stands in for: an interface or an abstract class.
+        /// </summary>
+        internal static bool IsMockable(this Type type)
+        {
+            return type.IsInterface()
+                   || (type.IsClass()
+                       && type.IsTypeAbstract()
+                       && !type.IsSealed()
+                       && !typeof(Delegate).IsAssignableFrom(type)
+                       && type != typeof(Array));
+        }
+
+        /// <summary>
+        /// Determines whether a mocking library can create a mock of the type. The mock is created with no
+        /// constructor arguments, so an abstract class needs a parameterless constructor that a subclass can call.
+        /// </summary>
+        internal static bool CanBeMocked(this Type type)
+        {
+            if (!type.IsMockable())
+            {
+                return false;
+            }
+
+            return type.IsInterface()
+                   || type.GetTypeInfo().DeclaredConstructors.Any(x =>
+                       !x.IsStatic
+                       && x.GetParameters().Length == 0
+                       && (x.IsPublic || x.IsFamily || x.IsFamilyOrAssembly));
+        }
+
         internal static bool IsSealed(this Type type)
         {
             return type.GetTypeInfo().IsSealed;

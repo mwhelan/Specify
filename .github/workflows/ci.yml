@@ -61,3 +61,15 @@ jobs:
           path: |
             artifacts/*.nupkg
             artifacts/*.snupkg
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the documentation
+        run: |
+          python3 -m venv .venv-docs
+          .venv-docs/bin/pip install -r docs/requirements.txt
+          .venv-docs/bin/mkdocs build --strict

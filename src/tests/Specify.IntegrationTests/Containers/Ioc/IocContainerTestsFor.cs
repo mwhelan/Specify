@@ -16,7 +16,6 @@ namespace Specify.IntegrationTests.Containers.Ioc
         {
             var sut = CreateSut();
 
-            sut.CanResolve<ConcreteObjectWithNoConstructor>().ShouldBe(false);
             sut.CanResolve<IDependency1>().ShouldBe(false);
         }
 

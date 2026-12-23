@@ -15,7 +15,8 @@ Specify targets .NET 10 (`net10.0`) and is tested on .NET 10 and .NET 11.
 ## Overview of Features
 * Tests use a context-specification style, with a class per scenario.
 * SUT factory with pluggable auto-mocking or Ioc containers. There is transparent built-in support for [NSubstitute](http://nsubstitute.github.io/), [Moq](https://github.com/Moq/moq4), and [FakeItEasy](http://fakeiteasy.github.io/).
-* Tests can be resolved from your IoC container. There is built-in support for the [Autofac](http://autofac.org/) container.
+* The default container is [DryIoc](https://github.com/dadhi/DryIoc), and there is an add-on for the [Autofac](http://autofac.org/) container.
+* Concrete classes are built for real, and a mocking library is optional.
 * BDDfy Reports are produced for all of your test types
 * Specify logs through `Microsoft.Extensions.Logging`. Give your bootstrapper the logger factory your application already uses and Specify writes to it.
 
@@ -76,11 +77,11 @@ Specify can create the SUT for you, using either an auto-mocking container or an
 The Specification classes allow you to interact with the `SutFactory` via a `Container` property. The Get methods allow you to retrieve SUT dependencies. The Register methods allow you to provide implementations that will be used in the creation of the SUT. You can also set the SUT directly if you need to override the creation for a particular scenario. The SUT is lazily created the first time it is requested, so registering types and setting the SUT need to happen before the first request to the SUT property.
 
 ### Auto-Mocking and IoC Adapters
-There is transparent built-in support for [NSubstitute](http://nsubstitute.github.io/), [Moq](https://github.com/Moq/moq4), and [FakeItEasy](http://fakeiteasy.github.io/) auto-mocking containers. Just add a reference to one of these projects and Specify will detect it and use the relevant adapter. 
+The default container is DryIoc. It builds concrete classes for real. If your test project references [NSubstitute](http://nsubstitute.github.io/), [FakeItEasy](http://fakeiteasy.github.io/) or [Moq](https://github.com/Moq/moq4), Specify detects it (in that order) and supplies mocks for interfaces and abstract classes. 
 
-If no mocking framework is referenced then Specify will default to an Autofac-based IoC container. Just add an Autofac module, which Specify will automatically detect and register your dependencies.
+If no mocking library is referenced, you supply those yourself, in the test or in your configuration class. See [what the subject is given](docs/concepts-system-under-test.md#what-the-subject-is-given).
 
-Alternatively, to use a particular mocking framework or IoC container in your tests you just have to implement the Specify `IContainer` interface. 
+To use Autofac, add the Specify.Autofac package and declare a class that derives from `DefaultAutofacBootstrapper`. For another IoC container, implement the Specify `IContainer` interface. 
 
 The containers are largely based on [Chill's containers](https://github.com/Erwinvandervalk/Chill), by [Erwin van der Valk](http://www.erwinvandervalk.net/). Chill is a great framework, which I recommend you check out.
 
@@ -161,15 +162,22 @@ Unfortunately, even the newer versions of xUnit and NUnit seem to still require 
     }
 
 ## Configuration
-Just create a class in your test assembly that inherits from the SpecifyConfiguration class. The main thing to configure is the container that the SUT factory will use:
+Specify needs no configuration. To change its behaviour, declare a public class in your test assembly that derives from `DefaultBootstrapper`; Specify looks for it in that assembly only.
 
-    public class SpecifyConfig : SpecifyBootstrapper
+```csharp
+using DryIoc;
+using Specify.Configuration;
+
+public class SpecifyConfig : DefaultBootstrapper
+{
+    public override void ConfigureContainer(Container container)
     {
-        public override IApplicationContainer CreateApplicationContainer()
-        {
-            return new AutofacNSubstituteContainer();
-        }
+        // register the services every test should have
     }
+}
+```
+
+See [Configuration](docs/using-specify-configuration.md), and, if you are upgrading, [Migrating from 3 to 4](docs/migrating-from-3-to-4.md).
 
 ## Unit Tests
 You can read more about the unit testing approach [here](http://www.michael-whelan.net/using-bddfy-for-unit-tests/):

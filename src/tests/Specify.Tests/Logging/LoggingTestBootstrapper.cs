@@ -5,8 +5,8 @@ using Specify.Containers;
 namespace Specify.Tests.Logging
 {
     /// <summary>
-    /// A bootstrapper for the logging tests. It derives from <see cref="BootstrapperBase"/> directly so that
-    /// the configuration scanners, which look for subclasses of the default bootstrappers, never pick it.
+    /// A bootstrapper for the logging tests. It is internal so that start-up, which looks only at public types,
+    /// never picks it.
     /// </summary>
     internal class LoggingTestBootstrapper : BootstrapperBase
     {

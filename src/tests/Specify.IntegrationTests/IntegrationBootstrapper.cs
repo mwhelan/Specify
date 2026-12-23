@@ -1,8 +1,5 @@
-﻿using System;
-using DryIoc;
+﻿using DryIoc;
 using Specify.Configuration;
-using Specify.Configuration.Scanners;
-using Specify.Mocks;
 using TestStack.BDDfy.Configuration;
 
 namespace Specify.IntegrationTests
@@ -29,17 +26,5 @@ namespace Specify.IntegrationTests
         {
             // container.Register<IPerScenarioAction, LoggingAction>();
         }
-    }
-
-    public class IntegrationConfigScanner : ConfigScanner
-    {
-        /// <inheritdoc />
-        protected override Type DefaultBootstrapperType => typeof(IntegrationBootstrapper);
-
-        public IntegrationConfigScanner(IFileSystem fileSystem)
-            : base(fileSystem) { }
-
-        public IntegrationConfigScanner()
-            : this(new FileSystem()) { }
     }
 }
