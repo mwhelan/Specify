@@ -433,13 +433,27 @@ namespace Specify.Containers
         // The open generic implementation closed with the type arguments of the service, when they match one to one.
         private static Type Close(Type openImplementation, Type serviceType)
         {
+            var closed = CloseWithArgumentsOf(openImplementation, serviceType);
+            return closed != null && serviceType.IsAssignableFrom(closed) ? closed : null;
+        }
+
+        // Null when the type arguments of the service cannot be given to the implementation, because there is a
+        // different number of them or one breaks a constraint. DryIoc leaves such a registration out.
+        private static Type CloseWithArgumentsOf(Type openImplementation, Type serviceType)
+        {
             if (openImplementation.GetGenericArguments().Length != serviceType.GenericTypeArguments.Length)
             {
                 return null;
             }
 
-            var closed = openImplementation.MakeGenericType(serviceType.GenericTypeArguments);
-            return serviceType.IsAssignableFrom(closed) ? closed : null;
+            try
+            {
+                return openImplementation.MakeGenericType(serviceType.GenericTypeArguments);
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
         }
 
         private void RegisterConcreteClass(Type type, HashSet<Type> visited)
@@ -632,13 +646,18 @@ namespace Specify.Containers
 
         private Type RegisteredImplementationOf(Type serviceType)
         {
+            return ImplementationsRegisteredFor(serviceType).FirstOrDefault()
+                   ?? RegisteredOpenGenericImplementationOf(serviceType);
+        }
+
+        private IEnumerable<Type> ImplementationsRegisteredFor(Type serviceType)
+        {
             return Container.GetServiceRegistrations()
                 .Where(x => x.ServiceType == serviceType && !(x.OptionalServiceKey is string))
                 .Select(x => x.Factory)
                 .OfType<ReflectionFactory>()
                 .Select(x => x.ImplementationType)
-                .FirstOrDefault(x => x != null)
-                   ?? RegisteredOpenGenericImplementationOf(serviceType);
+                .Where(x => x != null);
         }
 
         private Type RegisteredOpenGenericImplementationOf(Type serviceType)
@@ -648,11 +667,10 @@ namespace Specify.Containers
                 return null;
             }
 
-            var open = RegisteredImplementationOf(serviceType.GetGenericTypeDefinition());
-            return open != null && open.IsGenericTypeDefinition
-                                && open.GetGenericArguments().Length == serviceType.GenericTypeArguments.Length
-                ? open.MakeGenericType(serviceType.GenericTypeArguments)
-                : null;
+            return ImplementationsRegisteredFor(serviceType.GetGenericTypeDefinition())
+                .Where(x => x.IsGenericTypeDefinition)
+                .Select(x => CloseWithArgumentsOf(x, serviceType))
+                .FirstOrDefault(x => x != null);
         }
 
         /// <inheritdoc />

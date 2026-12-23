@@ -536,6 +536,68 @@ namespace Specify.IntegrationTests.ContainerFors
             built.TimesDisposed.ShouldBe(1);
             built.Dependency.TimesDisposed.ShouldBe(1);
         }
+
+        private static ContainerFor<T> CreateSutWithConstrainedGeneric<T>() where T : class
+        {
+            var sut = CreateSut<T>();
+            sut.SetMultiple(typeof(IGeneric<>), new[] { typeof(ReferenceOnlyGeneric<>) });
+            return sut;
+        }
+
+        [Test]
+        public void GetMultiple_skips_an_open_generic_type_that_cannot_be_closed_over_the_type_argument()
+        {
+            var sut = CreateSutWithConstrainedGeneric<SubjectWithDisposable>();
+
+            sut.GetMultiple<IGeneric<int>>().ShouldBeEmpty();
+        }
+
+        [Test]
+        public void A_collection_dependency_skips_an_open_generic_type_that_cannot_be_closed()
+        {
+            var sut = CreateSutWithConstrainedGeneric<SubjectWithValueTypeGenerics>();
+
+            sut.CanResolve<SubjectWithValueTypeGenerics>().ShouldBeTrue();
+
+            sut.SystemUnderTest.Items.ShouldBeEmpty();
+            sut.SystemUnderTest.MoreItems.ShouldBeEmpty();
+        }
+
+        [Test]
+        public void An_open_generic_type_that_cannot_be_closed_does_not_make_CanResolve_throw()
+        {
+            var sut = CreateSutWithConstrainedGeneric<SubjectWithDisposable>();
+
+            Should.NotThrow(() => sut.CanResolve<IGeneric<int>>());
+            sut.CanResolve<IEnumerable<IGeneric<int>>>().ShouldBeTrue();
+            sut.CanResolve<IGeneric<int>[]>().ShouldBeTrue();
+            Should.Throw<InterfaceResolutionException>(() => sut.Get<IGeneric<int>>());
+        }
+
+        [Test]
+        public void An_open_generic_type_that_can_be_closed_is_used_when_another_cannot()
+        {
+            var sut = CreateSut<SubjectWithDisposable>();
+            sut.SetMultiple(typeof(IGeneric<>), new[] { typeof(ReferenceOnlyGeneric<>), typeof(Generic<>) });
+
+            sut.GetMultiple<IGeneric<int>>().ShouldHaveSingleItem().ShouldBeOfType<Generic<int>>();
+        }
+
+        [Test]
+        public void A_constrained_open_generic_type_is_built_by_the_same_rule_and_disposed_once()
+        {
+            var sut = CreateSutWithConstrainedGeneric<SubjectWithDisposable>();
+
+            sut.CanResolve<IGeneric<string>>().ShouldBeTrue();
+            var built = sut.Get<IGeneric<string>>().ShouldBeOfType<ReferenceOnlyGeneric<string>>();
+
+            built.ConstructorRun.ShouldBe("(dependency)");
+            built.Dependency.ShouldBeSameAs(sut.Get<DisposableDependency>());
+            sut.GetMultiple<IGeneric<string>>().ShouldHaveSingleItem().ShouldBeSameAs(built);
+            sut.Dispose();
+            built.TimesDisposed.ShouldBe(1);
+            built.Dependency.TimesDisposed.ShouldBe(1);
+        }
     }
 
     public class DisposableDependency : IDisposable
@@ -875,5 +937,33 @@ namespace Specify.IntegrationTests.ContainerFors
 
         public string ConstructorRun { get; }
         public DisposableDependency Dependency { get; }
+    }
+
+    public class ReferenceOnlyGeneric<T> : Generic<T> where T : class
+    {
+        public ReferenceOnlyGeneric()
+        {
+        }
+
+        public ReferenceOnlyGeneric(DisposableDependency dependency) : base(dependency)
+        {
+        }
+
+        public ReferenceOnlyGeneric(NoPublicConstructor unsuppliable, DisposableDependency dependency)
+            : base(unsuppliable, dependency)
+        {
+        }
+    }
+
+    public class SubjectWithValueTypeGenerics
+    {
+        public SubjectWithValueTypeGenerics(IEnumerable<IGeneric<int>> items, IGeneric<int>[] moreItems)
+        {
+            Items = items;
+            MoreItems = moreItems;
+        }
+
+        public IEnumerable<IGeneric<int>> Items { get; }
+        public IGeneric<int>[] MoreItems { get; }
     }
 }
