@@ -17,10 +17,11 @@ namespace Specify.Containers
             new Dictionary<Type, ConstructorInfo>();
         private readonly HashSet<Type> _instancesSetByUser = new HashSet<Type>();
 
-        // The concrete classes this container has built. It disposes them itself: a child's DryIoc singleton scope
-        // shares its list of disposables with the other children of the same application container.
+        // What this container builds it disposes itself: a child's DryIoc singleton scope shares its list of
+        // disposables with the other children of the same application container.
         private readonly Dictionary<Type, object> _built = new Dictionary<Type, object>();
         private readonly Stack<IDisposable> _owned = new Stack<IDisposable>();
+        private Made _howToConstructRegisteredTypes;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="DryContainer"/> class.
@@ -45,7 +46,7 @@ namespace Specify.Containers
         /// <inheritdoc />
         public void Set<T>() where T : class
         {
-            Container.Register<T>(Reuse.Singleton, made: HowToConstruct(),
+            Container.Register<T>(Reuse.Singleton, made: HowToConstruct(), setup: HowToDispose(),
                 ifAlreadyRegistered: IfAlreadyRegistered.Replace);
             OnRegisteredByUser(typeof(T));
         }
@@ -55,7 +56,7 @@ namespace Specify.Containers
             where TService : class
             where TImplementation : class, TService
         {
-            Container.Register<TService, TImplementation>(Reuse.Singleton, made: HowToConstruct(),
+            Container.Register<TService, TImplementation>(Reuse.Singleton, made: HowToConstruct(), setup: HowToDispose(),
                 ifAlreadyRegistered: IfAlreadyRegistered.Replace);
             OnRegisteredByUser(typeof(TService));
         }
@@ -77,13 +78,47 @@ namespace Specify.Containers
         // choose for it. The application container keeps DryIoc's own choice.
         private Made HowToConstruct()
         {
-            return RegistersConcreteClasses ? Made.Of((FactoryMethodSelector)SelectConstructor) : null;
+            if (!RegistersConcreteClasses)
+            {
+                return null;
+            }
+
+            if (_howToConstructRegisteredTypes == null)
+            {
+                _howToConstructRegisteredTypes = Made.Of((FactoryMethodSelector)SelectConstructor);
+                // The same Made marks which registrations are this container's own, and so its to dispose.
+                Container.RegisterInitializer<object>((instance, _) => Own(instance),
+                    request => ReferenceEquals(request.Made, _howToConstructRegisteredTypes));
+            }
+
+            return _howToConstructRegisteredTypes;
         }
 
         private FactoryMethod SelectConstructor(Request request)
         {
-            var constructor = ChooseConstructor(request.ImplementationType, new HashSet<Type>(), FuncArgumentsOf(request));
+            // After finding no constructor, DryIoc can ask again about the initializer itself, with no implementation type.
+            var implementationType = request.ImplementationType;
+            var constructor = implementationType == null
+                ? null
+                : ChooseConstructor(implementationType, new HashSet<Type>(), FuncArgumentsOf(request));
             return constructor == null ? null : FactoryMethod.Of(constructor);
+        }
+
+        // In the container of a test, stops DryIoc from disposing a type registered by type: this container does it.
+        private Setup HowToDispose()
+        {
+            return RegistersConcreteClasses ? Setup.With(preventDisposal: true) : null;
+        }
+
+        private void Own(object instance)
+        {
+            if (instance is IDisposable disposable)
+            {
+                lock (_built)
+                {
+                    _owned.Push(disposable);
+                }
+            }
         }
 
         /// <summary>
@@ -95,7 +130,8 @@ namespace Specify.Containers
         {
             foreach (var implementationType in implementationTypes)
             {
-                Container.Register(serviceType, implementationType, Reuse.Singleton, made: HowToConstruct());
+                Container.Register(serviceType, implementationType, Reuse.Singleton, made: HowToConstruct(),
+                    setup: HowToDispose());
                 OnRegisteredByUser(serviceType);
             }
         }
@@ -321,10 +357,7 @@ namespace Specify.Containers
                 var arguments = constructor.GetParameters().Select(x => ArgumentFor(x, resolver)).ToArray();
                 var instance = Invoke(constructor, arguments);
                 _built.Add(type, instance);
-                if (instance is IDisposable disposable)
-                {
-                    _owned.Push(disposable);
-                }
+                Own(instance);
 
                 return instance;
             }

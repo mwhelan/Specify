@@ -369,6 +369,45 @@ namespace Specify.IntegrationTests.ContainerFors
 
             sut.Get<Func<string, INamed>>()("given").Name.ShouldBe("given");
         }
+
+        [Test]
+        public void A_disposable_registered_type_is_disposed_once_by_its_own_test_container()
+        {
+            var application = CreateApplicationContainer();
+            var first = CreateSut<SubjectWithDisposable>(application);
+            var second = CreateSut<SubjectWithDisposable>(application);
+
+            var built = new List<DisposableRecord>();
+            foreach (var sut in new[] { first, second })
+            {
+                sut.Set<DisposableRecord>();
+                sut.Set<IDisposableUser, DisposableRegisteredUser>();
+                sut.SetMultiple<IElement>(new[] { typeof(DisposableElement) });
+            }
+
+            var firstUser = (DisposableRegisteredUser)first.Get<IDisposableUser>();
+            var firstElement = (DisposableElement)first.GetMultiple<IElement>().Single();
+            var firstRecord = first.Get<DisposableRecord>();
+            var secondUser = (DisposableRegisteredUser)second.Get<IDisposableUser>();
+            var secondElement = (DisposableElement)second.GetMultiple<IElement>().Single();
+            var secondRecord = second.Get<DisposableRecord>();
+
+            second.Dispose();
+
+            new[] { firstUser.TimesDisposed, firstElement.TimesDisposed, firstRecord.TimesDisposed }
+                .ShouldBe(new[] { 0, 0, 0 });
+            new[] { secondUser.TimesDisposed, secondElement.TimesDisposed, secondRecord.TimesDisposed }
+                .ShouldBe(new[] { 1, 1, 1 });
+
+            first.Dispose();
+
+            new[] { firstUser.TimesDisposed, firstElement.TimesDisposed, firstRecord.TimesDisposed }
+                .ShouldBe(new[] { 1, 1, 1 });
+            new[] { secondUser.TimesDisposed, secondElement.TimesDisposed, secondRecord.TimesDisposed }
+                .ShouldBe(new[] { 1, 1, 1 });
+            firstUser.Dependency.TimesDisposed.ShouldBe(1);
+            secondUser.Dependency.TimesDisposed.ShouldBe(1);
+        }
     }
 
     public class DisposableDependency : IDisposable
@@ -595,5 +634,31 @@ namespace Specify.IntegrationTests.ContainerFors
 
         public string ConstructorRun { get; }
         public DisposableDependency Dependency => null;
+    }
+
+    public class DisposableRecord : IDisposable
+    {
+        public int TimesDisposed { get; private set; }
+
+        public void Dispose() => TimesDisposed++;
+    }
+
+    public class DisposableRegisteredUser : DisposableRecord, IDisposableUser
+    {
+        public DisposableRegisteredUser(DisposableDependency dependency) => Dependency = dependency;
+
+        public DisposableDependency Dependency { get; }
+    }
+
+    public interface IElement
+    {
+        DisposableDependency Dependency { get; }
+    }
+
+    public class DisposableElement : DisposableRecord, IElement
+    {
+        public DisposableElement(DisposableDependency dependency) => Dependency = dependency;
+
+        public DisposableDependency Dependency { get; }
     }
 }
