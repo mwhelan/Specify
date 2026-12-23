@@ -1,5 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.Loader;
 using System.Threading;
 using Specify.Configuration;
@@ -11,8 +10,8 @@ namespace Specify
     /// </summary>
     public static class Host
     {
-        private static readonly ConcurrentDictionary<Assembly, TestAssemblyStartup> Startups =
-            new ConcurrentDictionary<Assembly, TestAssemblyStartup>();
+        private static readonly TestAssemblyStartups Startups =
+            new TestAssemblyStartups(ConfigurationRegistry.Shared, assembly => assembly.GetExportedTypes());
 
         private static int _unloadingHooked;
 
@@ -32,10 +31,7 @@ namespace Specify
         internal static ScenarioRunner Start(Assembly testAssembly)
         {
             HookUnloading();
-            return Startups
-                .GetOrAdd(testAssembly, assembly => new TestAssemblyStartup(
-                    assembly.GetName().Name, assembly.GetExportedTypes, ConfigurationRegistry.Shared))
-                .Runner;
+            return Startups.For(testAssembly).Runner;
         }
 
         private static void HookUnloading()
@@ -48,12 +44,9 @@ namespace Specify
 
         private static void AfterAllScenarios()
         {
-            foreach (var startup in Startups.Values)
+            foreach (var startup in Startups.Started())
             {
-                if (startup.HasStarted)
-                {
-                    startup.Runner.AfterAllScenarios();
-                }
+                startup.Runner.AfterAllScenarios();
             }
         }
     }

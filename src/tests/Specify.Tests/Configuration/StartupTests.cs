@@ -147,6 +147,26 @@ namespace Specify.Tests.Configuration
         }
 
         [Test]
+        public void tests_from_one_assembly_that_arrive_together_share_one_start_up()
+        {
+            var sut = new TestAssemblyStartups(_registry, _ => new[] { typeof(RecordingConfiguration) });
+            using var allReady = new Barrier(20);
+
+            var tasks = Enumerable.Range(0, 20)
+                .Select(_ => Task.Factory.StartNew(() =>
+                {
+                    allReady.SignalAndWait();
+                    return sut.For(GetType().Assembly).Runner;
+                }, TaskCreationOptions.LongRunning))
+                .ToArray();
+            Task.WaitAll(tasks);
+
+            tasks.Select(x => x.Result).Distinct().Count().ShouldBe(1);
+            RecordingConfiguration.Constructions.ShouldBe(1);
+            RecordingConfiguration.BeforeActionsRun.ShouldBe(1);
+        }
+
+        [Test]
         public void there_is_no_single_configuration_before_start_up()
         {
             Should.Throw<InvalidOperationException>(() => _registry.Single())
