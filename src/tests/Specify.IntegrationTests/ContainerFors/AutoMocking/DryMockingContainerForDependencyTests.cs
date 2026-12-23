@@ -392,6 +392,7 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
             var real = sut.Get<RealAfterMock>();
 
             real.GetType().ShouldBe(typeof(RealAfterMock));
+            real.ShouldNotBeSameAs(automatic);
             real.Dependency.ShouldNotBeNull();
         }
 
