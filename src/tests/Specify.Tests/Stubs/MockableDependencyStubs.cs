@@ -153,4 +153,25 @@ namespace Specify.Tests.Stubs
             Dependency = dependency;
         }
     }
+
+    public abstract class AbstractDependencyWithConstructorArgument
+    {
+        protected AbstractDependencyWithConstructorArgument(int argument)
+        {
+        }
+    }
+
+    public class ClassWithIntAndParameterlessConstructors
+    {
+        public bool BuiltWithParameterlessConstructor { get; }
+
+        public ClassWithIntAndParameterlessConstructors()
+        {
+            BuiltWithParameterlessConstructor = true;
+        }
+
+        public ClassWithIntAndParameterlessConstructors(int number)
+        {
+        }
+    }
 }
