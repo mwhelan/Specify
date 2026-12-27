@@ -31,7 +31,6 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_for_an_unregistered_interface_returns_a_mock()
         {
             var mockFactory = new RecordingMockFactory(CreateMockFactory());
@@ -45,7 +44,6 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_for_an_unregistered_concrete_class_builds_the_real_class()
         {
             var sut = CreateSut();
@@ -56,7 +54,6 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_for_an_unregistered_abstract_class_throws()
         {
             var sut = CreateSut();
@@ -65,7 +62,6 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_without_a_key_for_a_concrete_class_with_only_a_keyed_registration_throws()
         {
             var sut = CreateSut();
@@ -75,7 +71,6 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void CanResolve_creates_nothing()
         {
             var sut = CreateSut();
@@ -90,7 +85,6 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void CanResolve_is_false_for_an_abstract_class_with_a_protected_constructor()
         {
             var sut = CreateSut();
@@ -99,7 +93,6 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void CanResolve_is_true_for_a_class_with_a_private_parameterless_constructor_and_Get_builds_it()
         {
             var sut = CreateSut();
@@ -110,7 +103,6 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void CanResolve_is_false_when_the_greediest_constructor_cannot_be_satisfied_although_Get_builds_the_class()
         {
             var sut = CreateSut();
@@ -121,7 +113,6 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Two_test_containers_from_one_application_container_do_not_see_each_others_mocks()
         {
             var mockFactory = new RecordingMockFactory(CreateMockFactory());

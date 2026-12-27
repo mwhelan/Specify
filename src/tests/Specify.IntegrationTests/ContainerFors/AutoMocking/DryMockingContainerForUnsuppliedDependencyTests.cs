@@ -97,7 +97,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Guarantee")]
         public void An_interface_asked_for_before_the_subject_exists_is_the_object_the_subject_is_given()
         {
             var sut = CreateSut<SubjectWithInterfaceDependency>();
@@ -110,7 +109,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Guarantee")]
         public void An_interface_asked_for_after_the_subject_exists_is_the_object_the_subject_was_given()
         {
             var sut = CreateSut<SubjectWithInterfaceDependency>();
@@ -123,7 +121,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Guarantee")]
         public void An_abstract_class_asked_for_after_the_subject_exists_is_the_object_the_subject_was_given()
         {
             var sut = CreateSut<SubjectWithAbstractDependency>();
@@ -137,7 +134,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
         [Test]
         [NonParallelizable]
-        [Category("Guarantee")]
         public void A_registration_made_in_ConfigureContainer_wins_over_a_mock_for_a_type_asked_for_directly()
         {
             var sut = CreateSutFromConfiguredBootstrapper<SubjectWithInterfaceDependency>();
@@ -148,7 +144,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
         [Test]
         [NonParallelizable]
-        [Category("Guarantee")]
         public void A_registration_made_in_ConfigureContainer_wins_over_a_mock_for_a_constructor_parameter()
         {
             var interfaceSut = CreateSutFromConfiguredBootstrapper<SubjectWithInterfaceDependency>();
@@ -159,7 +154,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_for_a_sealed_class_returns_a_new_object_each_time_and_not_the_one_inside_the_subject()
         {
             var sut = CreateSut<SubjectWithSealedDependency>();
@@ -177,7 +171,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_for_a_Lazy_of_an_interface_nobody_supplied_throws()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
@@ -186,7 +179,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_for_a_Func_of_an_interface_nobody_supplied_throws()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
@@ -195,7 +187,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_for_a_Lazy_of_an_interface_resolves_once_the_interface_has_been_asked_for_or_registered(
             [Values] bool registeredByTheTest)
         {
@@ -209,7 +200,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_for_a_Func_of_an_interface_resolves_once_the_interface_has_been_asked_for_or_registered(
             [Values] bool registeredByTheTest)
         {
@@ -223,7 +213,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_Lazy_constructor_parameter_of_an_interface_nobody_supplied_stops_the_subject_being_built()
         {
             var sut = CreateSut<SubjectWithLazyFoo>();
@@ -232,7 +221,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_Func_constructor_parameter_of_an_interface_nobody_supplied_stops_the_subject_being_built()
         {
             var sut = CreateSut<SubjectWithFooFactory>();
@@ -241,7 +229,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_Lazy_constructor_parameter_resolves_once_the_interface_has_been_asked_for_or_registered(
             [Values] bool registeredByTheTest)
         {
@@ -255,7 +242,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_Func_constructor_parameter_resolves_once_the_interface_has_been_asked_for_or_registered(
             [Values] bool registeredByTheTest)
         {
@@ -269,7 +255,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_for_an_IEnumerable_by_type_argument_throws_an_invalid_cast()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
@@ -278,7 +263,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_by_type_for_an_IEnumerable_of_an_interface_nobody_supplied_returns_an_empty_sequence()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
@@ -289,7 +273,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_by_type_for_an_IEnumerable_returns_a_sequence_whose_single_element_is_an_array_of_the_mock()
         {
             var mockFactory = CreateRecordingMockFactory();
@@ -305,7 +288,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void An_IEnumerable_constructor_parameter_with_nothing_registered_is_an_empty_sequence()
         {
             var sut = CreateSut<ConcreteObjectWithOneInterfaceCollectionConstructor>();
@@ -316,7 +298,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_class_whose_greediest_constructor_needs_an_int_is_built_with_its_parameterless_constructor()
         {
             var sut = CreateSut<ClassWithIntAndParameterlessConstructors>();
@@ -327,7 +308,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_smaller_constructor_needing_an_interface_nobody_supplied_is_not_used_when_the_greediest_cannot_be_satisfied()
         {
             var sut = CreateSut<SubjectWithUnsatisfiableGreediestConstructor>();
@@ -336,7 +316,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_without_a_key_for_a_class_with_only_a_keyed_registration_returns_a_mock()
         {
             var mockFactory = CreateRecordingMockFactory();
@@ -353,7 +332,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_constructor_parameter_of_a_class_with_only_a_keyed_registration_is_given_a_mock()
         {
             var mockFactory = CreateRecordingMockFactory();
@@ -369,7 +347,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void Get_without_a_key_for_a_sealed_class_with_only_a_keyed_registration_throws()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
@@ -379,7 +356,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_keyed_Get_for_a_class_registers_unkeyed_mocks_for_its_interface_constructor_parameters()
         {
             var mockFactory = CreateRecordingMockFactory();
@@ -397,7 +373,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_static_class_asked_for_by_type_is_not_handed_to_the_mocking_library()
         {
             var mockFactory = CreateRecordingMockFactory();
@@ -410,7 +385,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void An_abstract_class_whose_only_constructor_takes_an_argument_is_faked_only_by_some_mocking_libraries()
         {
             var mockFactory = CreateRecordingMockFactory();
@@ -431,7 +405,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void A_custom_delegate_parameter_makes_the_container_mock_object_so_a_Func_of_object_can_be_built()
         {
             var mockFactory = CreateRecordingMockFactory();
@@ -448,7 +421,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        [Category("Observed")]
         public void An_IEnumerable_of_object_beside_a_custom_delegate_parameter_is_given_the_mocked_object()
         {
             var mockFactory = CreateRecordingMockFactory();
@@ -465,7 +437,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
         // Right behaviour: each test container disposes only its own objects.
         [Test]
-        [Category("KnownDefect")]
         public void Disposing_one_test_container_disposes_an_instance_another_test_container_registered_and_resolved()
         {
             var application = CreateApplicationContainer();
@@ -483,7 +454,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
         // Right behaviour: each test container disposes only its own objects.
         [Test]
-        [Category("KnownDefect")]
         public void Disposing_a_test_container_disposes_a_singleton_the_application_container_had_resolved()
         {
             var application = CreateApplicationContainer();
@@ -499,7 +469,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
         // Right behaviour: a clear error naming the unsupplied string parameter.
         [Test]
-        [Category("KnownDefect")]
         public void Get_for_a_class_needing_an_unsupplied_string_fails_in_the_mocking_library_or_returns_a_fake()
         {
             var mockFactory = CreateRecordingMockFactory();
@@ -521,7 +490,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
         // Right behaviour: a clear error naming the unsupplied string parameter.
         [Test]
-        [Category("KnownDefect")]
         public void A_subject_needing_an_unsupplied_string_fails_while_the_constructors_of_string_are_scanned()
         {
             var sut = CreateSut<NeedsArgs>();
@@ -532,7 +500,6 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
         // Right behaviour: a registered instance is returned without its constructor being examined.
         [Test]
-        [Category("KnownDefect")]
         public void Get_for_a_registered_instance_of_a_class_with_a_string_parameter_still_scans_it_and_fails()
         {
             var sut = CreateSut<SubjectWithClassDependency>();
