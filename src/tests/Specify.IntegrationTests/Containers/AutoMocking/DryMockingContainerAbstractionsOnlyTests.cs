@@ -43,11 +43,11 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
 
         [Test]
-        public void Get_should_build_a_new_object_each_time_for_an_unregistered_concrete_class()
+        public void Get_should_return_the_same_object_each_time_for_an_unregistered_concrete_class()
         {
             var first = SUT.Get<MockableDependency>();
 
-            SUT.Get<MockableDependency>().Should().NotBeSameAs(first);
+            SUT.Get<MockableDependency>().Should().BeSameAs(first);
         }
 
         [Test]

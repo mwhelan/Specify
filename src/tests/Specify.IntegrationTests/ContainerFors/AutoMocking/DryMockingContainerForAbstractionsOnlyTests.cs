@@ -53,25 +53,25 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        public void Get_should_not_return_the_concrete_class_object_SystemUnderTest_is_later_given()
+        public void Get_should_return_the_concrete_class_object_SystemUnderTest_is_later_given()
         {
             SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
             var before = SUT.Get<MockableDependency>();
 
             var dependency = SystemUnderTestOf<SubjectWithClassDependency>().Dependency;
 
-            dependency.Should().NotBeSameAs(before);
+            dependency.Should().BeSameAs(before);
         }
 
         [Test]
-        public void Get_should_not_return_the_concrete_class_object_SystemUnderTest_was_given()
+        public void Get_should_return_the_concrete_class_object_SystemUnderTest_was_given()
         {
             SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
             var dependency = SystemUnderTestOf<SubjectWithClassDependency>().Dependency;
 
             var after = SUT.Get<MockableDependency>();
 
-            after.Should().NotBeSameAs(dependency);
+            after.Should().BeSameAs(dependency);
         }
 
         [Test]
@@ -157,7 +157,7 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
 
         [Test]
-        public void Get_should_return_a_new_sealed_class_object_each_time()
+        public void Get_should_return_the_same_sealed_class_object_each_time()
         {
             SUT = new ContainerFor<SubjectWithSealedDependency>(_mockingContainer);
             var first = SUT.Get<SealedMockableDependency>();
@@ -166,12 +166,11 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
             var second = SUT.Get<SealedMockableDependency>();
 
             first.Should().NotBeNull();
-            second.Should().NotBeNull();
-            second.Should().NotBeSameAs(first);
+            second.Should().BeSameAs(first);
         }
 
         [Test]
-        public void Get_should_not_return_the_sealed_class_object_SystemUnderTest_is_later_given()
+        public void Get_should_return_the_sealed_class_object_SystemUnderTest_is_later_given()
         {
             SUT = new ContainerFor<SubjectWithSealedDependency>(_mockingContainer);
             var before = SUT.Get<SealedMockableDependency>();
@@ -179,22 +178,19 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
             var dependency = SystemUnderTestOf<SubjectWithSealedDependency>().Dependency;
 
             before.Should().NotBeNull();
-            dependency.Should().NotBeNull();
-            dependency.Should().NotBeSameAs(before);
+            dependency.Should().BeSameAs(before);
         }
 
         [Test]
-        public void Get_should_not_return_the_sealed_class_object_SystemUnderTest_was_given()
+        public void Get_should_return_the_sealed_class_object_SystemUnderTest_was_given()
         {
             SUT = new ContainerFor<SubjectWithSealedDependency>(_mockingContainer);
-            _ = SUT.Get<SealedMockableDependency>();
             var dependency = SystemUnderTestOf<SubjectWithSealedDependency>().Dependency;
 
             var after = SUT.Get<SealedMockableDependency>();
 
             after.Should().NotBeNull();
-            dependency.Should().NotBeNull();
-            dependency.Should().NotBeSameAs(after);
+            dependency.Should().BeSameAs(after);
         }
 
         [Test]

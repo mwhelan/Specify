@@ -21,6 +21,11 @@ namespace Specify
         public ContainerFor(IContainer sourceContainer)
         {
             _sourceContainer = sourceContainer;
+
+            if (sourceContainer is IMockDependencies mocker)
+            {
+                mocker.AddSubjectType(typeof(TSut));
+            }
         }
 
         /// <summary>

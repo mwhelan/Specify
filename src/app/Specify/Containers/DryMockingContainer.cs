@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using DryIoc;
 using Specify.Configuration;
@@ -14,6 +15,8 @@ namespace Specify.Containers
         private readonly IMockFactory _mockFactory;
         private readonly MockingPolicy _policy;
         private readonly HashSet<Type> _autoMocked = new HashSet<Type>();
+        // ContainerFor can be constructed over one container from several threads.
+        private readonly ConcurrentDictionary<Type, bool> _subjectTypes = new ConcurrentDictionary<Type, bool>();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="DryMockingContainer"/> class.
@@ -36,6 +39,21 @@ namespace Specify.Containers
         {
             _mockFactory = mockFactory;
             _policy = policy;
+        }
+
+        internal bool IsSubjectType(Type type)
+        {
+            return _subjectTypes.ContainsKey(type);
+        }
+
+        /// <inheritdoc />
+        void IMockDependencies.AddSubjectType(Type subjectType)
+        {
+            // Only AbstractionsOnly shares what it builds, so only it needs to know what not to share.
+            if (_policy == MockingPolicy.AbstractionsOnly)
+            {
+                _subjectTypes.TryAdd(subjectType, true);
+            }
         }
 
         /// <inheritdoc />

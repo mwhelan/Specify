@@ -11,7 +11,7 @@ _Planned for release as 4.0.0._
 
 ### Added
 
-- A `MockingPolicy` setting on `DefaultBootstrapper` for what the default auto-mocking container mocks. `MockingPolicy.AbstractionsOnly` mocks interfaces and abstract classes and builds every other class for real. The default, `MockingPolicy.AbstractionsAndClasses`, also mocks any class that is not sealed.
+- A `MockingPolicy` setting on `DefaultBootstrapper` for what the default auto-mocking container mocks. `MockingPolicy.AbstractionsOnly` mocks interfaces and abstract classes and builds every other class for real. The default, `MockingPolicy.AbstractionsAndClasses`, also mocks any class that is not sealed. Under `AbstractionsOnly`, a class that is not registered and that the container builds for real as a dependency is one object per test, so `The<T>()` returns the object the system under test was given. As before, the container does not dispose it.
 
 ### Changed
 

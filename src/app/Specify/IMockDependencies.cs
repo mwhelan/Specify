@@ -15,5 +15,12 @@ namespace Specify
         /// </summary>
         /// <param name="dependencyType">The type of the dependency.</param>
         void MockIfUnregistered(Type dependencyType);
+
+        /// <summary>
+        /// Names the type of a system under test, which the container then does not share between requests.
+        /// Every type named stays excluded.
+        /// </summary>
+        /// <param name="subjectType">The type of the system under test.</param>
+        void AddSubjectType(Type subjectType);
     }
 }
