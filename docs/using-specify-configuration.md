@@ -83,6 +83,25 @@ Specify has three built-in mock factory implementations, for NSubstitute, Moq, a
         object CreateMock(Type type);
     }
 
+## What the container mocks
+When the system under test needs a type that nobody has registered, the default container either mocks it or builds it. The `MockingPolicy` property of `DefaultBootstrapper` chooses which:
+
+- `MockingPolicy.AbstractionsAndClasses` (the default) mocks interfaces, abstract classes and any other class that is not sealed.
+- `MockingPolicy.AbstractionsOnly` mocks interfaces and abstract classes, and builds every other class for real.
+
+Set it in your configuration class:
+
+    public class SpecifyConfig : DefaultBootstrapper
+    {
+        public SpecifyConfig() => MockingPolicy = MockingPolicy.AbstractionsOnly;
+    }
+
+`MockingPolicy` is in the `Specify.Configuration` namespace.
+
+Under `AbstractionsOnly`, a real class that is not registered is a new object on each request, so the object you get from `The<T>()` is not the one the system under test was given. To share one object, register it with `SetThe` (or `Set` on the container) before the system under test exists. A class that needs something the container cannot supply, such as a required `string`, cannot be built until you register it in the same way. Under `AbstractionsOnly`, a class that is not abstract and is registered only with a key is not mocked (or built) when it is asked for without the key, so register it without a key as well if the system under test needs it.
+
+The setting is read once, when Specify starts, and it does nothing without a mocking library. It does not apply to the Specify.Autofac add-on, which mocks interfaces only.
+
 ## Per Application Actions
 Represent an action to be performed once per Application (before and after scenarios are run). Just create a class that implements the `IPerApplicationAction` interface. (This used to be called `IPerAppDomainAction` in earlier iterations of Specify, but with the advent of .Net Core this is less appropriate).
 

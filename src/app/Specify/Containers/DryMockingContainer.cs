@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using DryIoc;
+using Specify.Configuration;
 using Specify.Mocks;
 
 namespace Specify.Containers
@@ -11,6 +12,7 @@ namespace Specify.Containers
     public class DryMockingContainer : DryContainer, IMockDependencies
     {
         private readonly IMockFactory _mockFactory;
+        private readonly MockingPolicy _policy;
         private readonly HashSet<Type> _autoMocked = new HashSet<Type>();
 
         /// <summary>
@@ -19,9 +21,21 @@ namespace Specify.Containers
         /// <param name="mockFactory">The mock factory.</param>
         /// <param name="container">The container.</param>
         public DryMockingContainer(IMockFactory mockFactory, DryIoc.IContainer container)
+            : this(mockFactory, MockingPolicy.AbstractionsAndClasses, container)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="DryMockingContainer"/> class.
+        /// </summary>
+        /// <param name="mockFactory">The mock factory.</param>
+        /// <param name="policy">What to mock when a type that nobody registered is needed.</param>
+        /// <param name="container">The container.</param>
+        public DryMockingContainer(IMockFactory mockFactory, MockingPolicy policy, DryIoc.IContainer container)
             : base(container)
         {
             _mockFactory = mockFactory;
+            _policy = policy;
         }
 
         /// <inheritdoc />
@@ -41,7 +55,7 @@ namespace Specify.Containers
 
             if (!_autoMocked.Contains(serviceType))
             {
-                RegisterMocksIfNecessary(serviceType);
+                RegisterMocksIfNecessary(serviceType, new HashSet<Type>());
             }
 
             return base.Get(serviceType, key);
@@ -52,7 +66,7 @@ namespace Specify.Containers
             _autoMocked.Remove(serviceType);
         }
 
-        private void RegisterMocksIfNecessary(Type serviceType)
+        private void RegisterMocksIfNecessary(Type serviceType, HashSet<Type> visited)
         {
             if (serviceType.IsInterface())
             {
@@ -75,13 +89,13 @@ namespace Specify.Containers
                 {
                     if (!HasRegistrationForUnkeyedRequest(parameterInfo.ParameterType))
                     {
-                        if (parameterInfo.ParameterType.IsSealed())
-                        {
-                            RegisterMocksIfNecessary(parameterInfo.ParameterType);
-                        }
-                        else
+                        if (ShouldMock(parameterInfo.ParameterType))
                         {
                             RegisterMock(parameterInfo.ParameterType);
+                        }
+                        else if (CanBeScanned(parameterInfo.ParameterType) && visited.Add(parameterInfo.ParameterType))
+                        {
+                            RegisterMocksIfNecessary(parameterInfo.ParameterType, visited);
                         }
                     }
                 }
@@ -103,14 +117,29 @@ namespace Specify.Containers
         void IMockDependencies.MockIfUnregistered(Type dependencyType)
         {
             if (dependencyType.IsCollection()
-                || dependencyType.IsSealed()
                 || dependencyType.IsValueType
+                || !ShouldMock(dependencyType)
                 || HasRegistrationForUnkeyedRequest(dependencyType))
             {
                 return;
             }
 
             RegisterMock(dependencyType);
+        }
+
+        private bool ShouldMock(Type type)
+        {
+            if (type.IsSealed()) return false; // also excludes static classes and value types
+            return type.IsInterface()
+                   || type.IsTypeAbstract()
+                   || _policy == MockingPolicy.AbstractionsAndClasses;
+        }
+
+        private bool CanBeScanned(Type type)
+        {
+            if (_policy == MockingPolicy.AbstractionsAndClasses) return true;
+            return !(type.IsValueType || type == typeof(string) || type.IsArray
+                     || type.IsPointer || type.IsByRef || typeof(Delegate).IsAssignableFrom(type));
         }
 
         private bool HasRegistrationForUnkeyedRequest(Type type)
