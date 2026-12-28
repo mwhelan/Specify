@@ -182,9 +182,8 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
             mocks[2].Should().BeSameAs(made[2]);
         }
 
-        // Right behaviour: each test container disposes only its own objects.
         [Test]
-        public void Dispose_should_dispose_an_instance_another_test_container_registered_and_resolved()
+        public void Dispose_should_not_dispose_an_instance_another_test_container_registered_and_resolved()
         {
             var first = SUT.Get<IContainer>();
             var second = SUT.Get<IContainer>();
@@ -195,12 +194,11 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
 
             first.Dispose();
 
-            instance.IsDisposed.Should().BeTrue();
+            instance.IsDisposed.Should().BeFalse();
         }
 
-        // Right behaviour: each test container disposes only its own objects.
         [Test]
-        public void Dispose_should_dispose_a_singleton_the_application_container_had_resolved()
+        public void Dispose_should_not_dispose_a_singleton_the_application_container_had_resolved()
         {
             SUT.Set<DisposableDependency>();
             var singleton = SUT.Get<DisposableDependency>();
@@ -209,7 +207,7 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
 
             testContainer.Dispose();
 
-            singleton.IsDisposed.Should().BeTrue();
+            singleton.IsDisposed.Should().BeFalse();
         }
 
         private IFoo[] GetFromThreeTestContainers()

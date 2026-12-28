@@ -48,7 +48,7 @@ namespace Specify.Containers
                 parent.Rules,
                 parent.ScopeContext,
                 RegistrySharing.CloneAndDropCache,
-                parent.SingletonScope.Clone());
+                parent.SingletonScope.Clone(withDisposables: false));
             return child;
         }
 
