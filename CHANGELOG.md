@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Planned for release as 4.0.0._
 
+### Added
+
+- A `MockingPolicy` setting on `DefaultBootstrapper` for what the default auto-mocking container mocks. `MockingPolicy.AbstractionsOnly` mocks interfaces and abstract classes and builds every other class for real. The default, `MockingPolicy.AbstractionsAndClasses`, also mocks any class that is not sealed.
+
 ### Changed
 
 - **Breaking:** Specify and Specify.Autofac now target .NET 10 (`net10.0`). .NET Standard 2.0 is no longer supported.
@@ -29,6 +33,7 @@ _Planned for release as 4.0.0._
 - Scenario titles no longer treat a `+` inside generic type arguments, or an escaped character in a type name, as a nesting separator.
 - An auto-mocked dependency returned by `The<T>()` is now the same object whether it is requested before or after the subject is created.
 - An unkeyed request for a type that has only keyed registrations now gets an auto-mock instead of failing to resolve.
+- Sealed classes that need each other, or a sealed class that needs itself, no longer end the test run with a stack overflow; the container reports the error.
 
 ### Removed
 

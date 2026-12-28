@@ -109,6 +109,10 @@ namespace Specify.Configuration
             this.Log().LogDebug("Bootstrapper: {Bootstrapper}", GetType().FullName);
             this.Log().LogDebug("ApplicationContainer: {ApplicationContainer}", ApplicationContainer.GetType().FullName);
             this.Log().LogDebug("ScenarioContainer: {ScenarioContainer}", containerName);
+            if (this is DefaultBootstrapper defaultBootstrapper)
+            {
+                this.Log().LogDebug("MockingPolicy: {MockingPolicy}", defaultBootstrapper.MockingPolicy);
+            }
             this.Log().LogDebug("PerAppDomainActions: {PerAppDomainActionCount}", perApplicationActions.Count);
 
             foreach (var action in perApplicationActions)

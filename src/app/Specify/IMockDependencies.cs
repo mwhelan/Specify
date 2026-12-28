@@ -10,7 +10,8 @@ namespace Specify
     {
         /// <summary>
         /// Registers a mock for the dependency type unless it is already registered, a collection,
-        /// a sealed type or a value type.
+        /// a value type, or a type the container does not mock. It never mocks a sealed type, and under
+        /// <see cref="Configuration.MockingPolicy.AbstractionsOnly"/> it mocks only interfaces and abstract classes.
         /// </summary>
         /// <param name="dependencyType">The type of the dependency.</param>
         void MockIfUnregistered(Type dependencyType);
