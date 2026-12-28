@@ -3,30 +3,31 @@
   <PropertyGroup>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);TUnit0018</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\app\Specify\Specify.csproj" />
     <ProjectReference Include="..\..\app\Specify.Autofac\Specify.Autofac.csproj" />
-    <ProjectReference Include="..\Specify.Tests\Specify.Tests.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Compiled in, not referenced: TUnit runs the tests of every test project that is referenced. -->
+    <Compile Include="..\Specify.Tests\Stubs\**\*.cs" LinkBase="Stubs" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Autofac" />
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="FakeItEasy" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
     <PackageReference Include="Moq" />
     <PackageReference Include="NSubstitute" />
-    <PackageReference Include="nunit" />
-    <PackageReference Include="NUnit3TestAdapter">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Extensions.Logging" />
     <PackageReference Include="Serilog.Sinks.InMemory" />
-    <PackageReference Include="Shouldly" />
+    <PackageReference Include="TUnit.Engine" />
   </ItemGroup>
 
 </Project>

@@ -1,11 +1,9 @@
 ﻿using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Mocks;
 
 namespace Specify.Tests.Mocks
 {
-    [TestFixture]
     public class MockDetectorTests
     {
         [Test]
@@ -13,7 +11,7 @@ namespace Specify.Tests.Mocks
         {
             var sut = CreateSut(false, false, false);
             var result = sut.FindAvailableMock();
-            result.ShouldBeOfType<NullMockFactory>();
+            result.Should().BeOfType<NullMockFactory>();
         }
 
         [Test]
@@ -21,7 +19,7 @@ namespace Specify.Tests.Mocks
         {
             var sut = CreateSut(true, true, true);
             var result = sut.FindAvailableMock();
-            result.ShouldBeOfType<NSubstituteMockFactory>();
+            result.Should().BeOfType<NSubstituteMockFactory>();
         }
 
         [Test]
@@ -29,7 +27,7 @@ namespace Specify.Tests.Mocks
         {
             var sut = CreateSut(false, true, true);
             var result = sut.FindAvailableMock();
-            result.ShouldBeOfType<FakeItEasyMockFactory>();
+            result.Should().BeOfType<FakeItEasyMockFactory>();
         }
 
         [Test]
@@ -37,7 +35,7 @@ namespace Specify.Tests.Mocks
         {
             var sut = CreateSut(false, false, true);
             var result = sut.FindAvailableMock();
-            result.ShouldBeOfType<MoqMockFactory>();
+            result.Should().BeOfType<MoqMockFactory>();
         }
 
         [Test]
@@ -45,7 +43,7 @@ namespace Specify.Tests.Mocks
         {
             var sut = new MockDetector();
             var result = sut.FindAvailableMock();
-            result.ShouldBeOfType<NSubstituteMockFactory>();
+            result.Should().BeOfType<NSubstituteMockFactory>();
         }
 
 

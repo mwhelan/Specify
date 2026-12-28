@@ -3,14 +3,13 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using NUnit.Framework;
 
 namespace Specify.Tests.SpecifyRootFolder
 {
-    [TestFixture]
+    [NotInParallel]
     public class LoggingGatewayTests
     {
-        [TearDown]
+        [After(Test)]
         public void RestoreTheDefaultLoggerFactory()
         {
             LoggingGateway.LoggerFactory = NullLoggerFactory.Instance;

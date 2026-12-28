@@ -1,11 +1,10 @@
-using NUnit.Framework;
-using Shouldly;
+using System;
+using AwesomeAssertions;
 using Specify.Exceptions;
 using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.ContainerFors
 {
-    [TestFixture]
     public abstract class ContainerForSetTestsBase
     {
         protected abstract ContainerFor<T> CreateSut<T>() where T : class;
@@ -15,7 +14,7 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithMultipleConstructors>();
             sut.Set<Dependency1>();
-            sut.Get<Dependency1>().ShouldNotBe(null);
+            sut.Get<Dependency1>().Should().NotBeNull();
         }
 
         [Test]
@@ -23,7 +22,7 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithMultipleConstructors>();
             sut.Set<IDependency2, Dependency2>();
-            sut.Get<IDependency2>().ShouldNotBe(null);
+            sut.Get<IDependency2>().Should().NotBeNull();
         }
 
         [Test]
@@ -34,8 +33,8 @@ namespace Specify.IntegrationTests.ContainerFors
 
             sut.Set<IDependency3>(instance);
 
-            sut.Get<IDependency3>().ShouldNotBe(null);
-            sut.Get<IDependency3>().ShouldBeSameAs(instance);
+            sut.Get<IDependency3>().Should().NotBeNull();
+            sut.Get<IDependency3>().Should().BeSameAs(instance);
         }
 
         [Test]
@@ -48,8 +47,8 @@ namespace Specify.IntegrationTests.ContainerFors
             sut.Set<Dependency3>(instance1, "instance1");
             sut.Set<Dependency3>(instance2, "instance2");
 
-            sut.Get<Dependency3>("instance1").ShouldBeSameAs(instance1);
-            sut.Get<Dependency3>("instance2").ShouldBeSameAs(instance2);
+            sut.Get<Dependency3>("instance1").Should().BeSameAs(instance1);
+            sut.Get<Dependency3>("instance2").Should().BeSameAs(instance2);
         }
 
         [Test]
@@ -62,8 +61,8 @@ namespace Specify.IntegrationTests.ContainerFors
             sut.Set<Dependency3>(instance1, "instance1");
             sut.Set<Dependency3>(instance2);
 
-            sut.Get<Dependency3>("instance1").ShouldBeSameAs(instance1);
-            sut.Get<Dependency3>().ShouldBeSameAs(instance2);
+            sut.Get<Dependency3>("instance1").Should().BeSameAs(instance1);
+            sut.Get<Dependency3>().Should().BeSameAs(instance2);
         }
 
         [Test]
@@ -71,7 +70,7 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithMultipleConstructors>();
             sut.Set<Dependency1>();
-            sut.Get<Dependency1>().ShouldBeSameAs(sut.Get<Dependency1>());
+            sut.Get<Dependency1>().Should().BeSameAs(sut.Get<Dependency1>());
         }
 
         [Test]
@@ -79,7 +78,7 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithMultipleConstructors>();
             sut.Set<IDependency2, Dependency2>();
-            sut.Get<IDependency2>().ShouldBeSameAs(sut.Get<IDependency2>());
+            sut.Get<IDependency2>().Should().BeSameAs(sut.Get<IDependency2>());
         }
 
         [Test]
@@ -87,12 +86,11 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithMultipleConstructors>();
             sut.Set<Dependency1>(new Dependency1());
-            sut.Get<Dependency1>().ShouldBeSameAs(sut.Get<Dependency1>());
+            sut.Get<Dependency1>().Should().BeSameAs(sut.Get<Dependency1>());
         }
 
     }
 
-    [TestFixture]
     public abstract class ContainerForGetTestsBase
     {
         protected abstract ContainerFor<T> CreateSut<T>() where T : class;
@@ -102,7 +100,7 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithNoConstructor>();
             var result = sut.SystemUnderTest;
-            result.ShouldNotBe(null);
+            result.Should().NotBeNull();
         }
 
         [Test]
@@ -111,7 +109,7 @@ namespace Specify.IntegrationTests.ContainerFors
             var sut = CreateSut<ConcreteObjectWithNoConstructor>();
             var result = sut.SystemUnderTest;
 
-            sut.SystemUnderTest.ShouldBeSameAs(result);
+            sut.SystemUnderTest.Should().BeSameAs(result);
         }
 
         [Test]
@@ -123,8 +121,8 @@ namespace Specify.IntegrationTests.ContainerFors
 
             sut.SystemUnderTest = instance;
 
-            sut.SystemUnderTest.ShouldBeSameAs(instance);
-            sut.SystemUnderTest.ShouldNotBeSameAs(original);
+            sut.SystemUnderTest.Should().BeSameAs(instance);
+            sut.SystemUnderTest.Should().NotBeSameAs(original);
         }
 
         [Test]
@@ -134,8 +132,8 @@ namespace Specify.IntegrationTests.ContainerFors
 
             var result = sut.SystemUnderTest;
 
-            result.Dependency1.ShouldNotBe(null);
-            result.Dependency2.ShouldNotBe(null);
+            result.Dependency1.Should().NotBeNull();
+            result.Dependency2.Should().NotBeNull();
         }
 
         [Test]
@@ -143,8 +141,10 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithMultipleConstructors>();
             var result = sut.SystemUnderTest;
-            Should.Throw<InterfaceRegistrationException>(() => sut.Set<ConcreteObjectWithNoConstructor>())
-                .Message.ShouldBe("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
+            Action register = () => sut.Set<ConcreteObjectWithNoConstructor>();
+
+            register.Should().Throw<InterfaceRegistrationException>()
+                .Which.Message.Should().Be("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
         }
 
         [Test]
@@ -152,8 +152,10 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithMultipleConstructors>();
             var result = sut.SystemUnderTest;
-            Should.Throw<InterfaceRegistrationException>(() => sut.Set<IDependency1,Dependency1>())
-                .Message.ShouldBe("Cannot register service Specify.Tests.Stubs.Dependency1 after SUT is created");
+            Action register = () => sut.Set<IDependency1,Dependency1>();
+
+            register.Should().Throw<InterfaceRegistrationException>()
+                .Which.Message.Should().Be("Cannot register service Specify.Tests.Stubs.Dependency1 after SUT is created");
         }
 
         [Test]
@@ -161,8 +163,10 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithMultipleConstructors>();
             var result = sut.SystemUnderTest;
-            Should.Throw<InterfaceRegistrationException>(() => sut.Set(new ConcreteObjectWithNoConstructor()))
-                .Message.ShouldBe("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
+            Action register = () => sut.Set(new ConcreteObjectWithNoConstructor());
+
+            register.Should().Throw<InterfaceRegistrationException>()
+                .Which.Message.Should().Be("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
         }
 
         [Test]
@@ -170,7 +174,7 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithNoConstructor>();
             var result = sut.Get<ConcreteObjectWithNoConstructor>();
-            result.ShouldNotBe(null);
+            result.Should().NotBeNull();
         }
 
         [Test]
@@ -178,7 +182,7 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithNoConstructor>();
             var result = sut.Get(typeof(ConcreteObjectWithNoConstructor));
-            sut.ShouldNotBe(null);
+            sut.Should().NotBeNull();
         }
 
         [Test]
@@ -186,7 +190,7 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithNoConstructor>();
             var result = sut.CanResolve<ConcreteObjectWithNoConstructor>();
-            result.ShouldBe(true);
+            result.Should().BeTrue();
         }
 
         [Test]
@@ -194,7 +198,7 @@ namespace Specify.IntegrationTests.ContainerFors
         {
             var sut = CreateSut<ConcreteObjectWithNoConstructor>();
             var result = sut.CanResolve(typeof(ConcreteObjectWithNoConstructor));
-            result.ShouldBe(true);
+            result.Should().BeTrue();
         }
     }
 }

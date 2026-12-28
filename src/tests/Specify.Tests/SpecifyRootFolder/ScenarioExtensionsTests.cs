@@ -1,24 +1,22 @@
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Tests.Stubs;
 
 namespace Specify.Tests.SpecifyRootFolder
 {
-    [TestFixture]
     public class ScenarioExtensionsTests
     {
         [Test]
         public void IsScenario_type_should_return_true_if_concrete_scenario()
         {
-            typeof(StubUnitScenario).IsScenario().ShouldBe(true);
-            typeof(StubUserStoryScenario).IsScenario().ShouldBe(true);
+            typeof(StubUnitScenario).IsScenario().Should().BeTrue();
+            typeof(StubUserStoryScenario).IsScenario().Should().BeTrue();
         }
 
         [Test]
         public void IsScenario_type_should_return_false_if_not_concrete_scenario()
         {
-            typeof(Dependency1).IsScenario().ShouldBe(false);
-            typeof(IScenario).IsScenario().ShouldBe(false);
+            typeof(Dependency1).IsScenario().Should().BeFalse();
+            typeof(IScenario).IsScenario().Should().BeFalse();
         }
 
         [Test]
@@ -26,7 +24,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             new StubUnitScenario()
                 .IsUnitScenario()
-                .ShouldBe(true);
+                .Should().BeTrue();
         }
 
         [Test]
@@ -34,7 +32,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof(StubUnitScenario)
                 .IsUnitScenario()
-                .ShouldBe(true);
+                .Should().BeTrue();
         }
 
         [Test]
@@ -42,7 +40,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             new StubUserStoryScenario()
                 .IsUnitScenario()
-                .ShouldBe(false);;
+                .Should().BeFalse();;
         }
 
         [Test]
@@ -50,7 +48,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof (StubUserStoryScenario)
                 .IsUnitScenario()
-                .ShouldBe(false);
+                .Should().BeFalse();
         }
 
         [Test]
@@ -58,7 +56,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof(Dependency1)
                 .IsUnitScenario()
-                .ShouldBe(false);
+                .Should().BeFalse();
         }
 
         [Test]
@@ -66,7 +64,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             new StubUserStoryScenario()
                 .IsStoryScenario()
-                .ShouldBe(true);
+                .Should().BeTrue();
         }
 
         [Test]
@@ -74,7 +72,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             new StubUserStoryScenario()
                 .IsStoryScenario()
-                .ShouldBe(true);
+                .Should().BeTrue();
         }
 
         [Test]
@@ -82,7 +80,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             new StubUnitScenario()
                 .IsStoryScenario()
-                .ShouldBe(false);;
+                .Should().BeFalse();;
         }
 
         [Test]
@@ -90,7 +88,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof (StubUnitScenario)
                 .IsStoryScenario()
-                .ShouldBe(false);
+                .Should().BeFalse();
         }
 
         [Test]
@@ -98,7 +96,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof(Dependency1)
                 .IsStoryScenario()
-                .ShouldBe(false);
+                .Should().BeFalse();
         }
 
         [Test]
@@ -106,7 +104,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             new UserStoryScenarioWithAllSupportedStepsInRandomOrder()
                 .IsStoryScenario()
-                .ShouldBe(true); ;
+                .Should().BeTrue(); ;
         }
 
         [Test]
@@ -114,7 +112,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof(UserStoryScenarioWithAllSupportedStepsInRandomOrder)
                 .IsStoryScenario()
-                .ShouldBe(true); ;
+                .Should().BeTrue(); ;
         }
 
         [Test]
@@ -122,7 +120,7 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             new StubUnitScenario()
                 .SutType()
-                .ShouldBe(typeof(ConcreteObjectWithMultipleConstructors));
+                .Should().Be(typeof(ConcreteObjectWithMultipleConstructors));
         }
     }
 }

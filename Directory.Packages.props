@@ -12,6 +12,7 @@
     <PackageVersion Include="Microsoft.Extensions.DependencyModel" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
@@ -24,6 +25,7 @@
     <PackageVersion Include="Serilog.Sinks.InMemory" Version="2.0.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TestStack.BDDfy" Version="10.0.13" />
+    <PackageVersion Include="TUnit.Engine" Version="1.95.10" />
   </ItemGroup>
 
 </Project>

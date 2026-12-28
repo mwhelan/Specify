@@ -6,6 +6,7 @@ using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Containers.AutoMocking
 {
+    [InheritsTests]
     public abstract class AutofacMockingContainerTestsFor<TMockFactory> : MockingContainerGetTestsFor<AutofacContainer>
         where TMockFactory : IMockFactory
     {
@@ -16,12 +17,15 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
     }
 
+    [InheritsTests]
     public class AutofacNSubstituteMockingContainerGetTests
         : AutofacMockingContainerTestsFor<NSubstituteMockFactory> { }
 
+    [InheritsTests]
     public class AutofacMoqMockingContainerGetTests
         : AutofacMockingContainerTestsFor<MoqMockFactory> { }
 
+    [InheritsTests]
     public class AutofacFakeItEasyMockingContainerGetTests
         : AutofacMockingContainerTestsFor<FakeItEasyMockFactory> { }
 }

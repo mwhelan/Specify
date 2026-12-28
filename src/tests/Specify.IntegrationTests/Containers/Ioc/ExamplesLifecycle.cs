@@ -2,8 +2,7 @@
 using System.Text.RegularExpressions;
 using Autofac;
 using DryIoc;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Autofac;
 using Specify.Configuration;
 using Specify.Configuration.StepScanners;
@@ -15,6 +14,7 @@ using TestStack.BDDfy.Configuration;
 
 namespace Specify.IntegrationTests.Containers.Ioc
 {
+    [InheritsTests]
     public class AutofacExamplesLifecycleTests : ExamplesLifecycle<AutofacContainer>
     {
         protected override AutofacContainer CreateSut()
@@ -29,6 +29,7 @@ namespace Specify.IntegrationTests.Containers.Ioc
             return ContainerFactory.CreateAutofacContainer<NullMockFactory>(registrations);
         }
     }
+    [InheritsTests]
     public class DryExamplesLifecycleTests : ExamplesLifecycle<DryContainer>
     {
         protected override DryContainer CreateSut()
@@ -43,6 +44,7 @@ namespace Specify.IntegrationTests.Containers.Ioc
             return ContainerFactory.CreateDryContainer<NullMockFactory>(registrations);
         }
     }
+    [NotInParallel]
     public abstract class ExamplesLifecycle<T> where T : IContainer
     {
         protected abstract T CreateSut();
@@ -64,25 +66,25 @@ namespace Specify.IntegrationTests.Containers.Ioc
                 .WithExamples(_scenario.Examples)
                 .BDDfy(_scenario.Title);
 
-            _scenario.Steps[0].ShouldBe("Constructor");
+            _scenario.Steps[0].Should().Be("Constructor");
 
             for (int i = 0; i < _scenario.Examples.Count; i++)
             {
-                _scenario.Steps[(i * 14) + 1].ShouldBe($"Begin test case {i + 1}");             // Specify begin test case method
-                _scenario.Steps[(i * 14) + 2].ShouldBe("Action ExampleLifecycleAction1 - Before");
-                _scenario.Steps[(i * 14) + 3].ShouldBe("Action ExampleLifecycleAction2 - Before");
-                _scenario.Steps[(i * 14) + 4].ShouldBe("Setup");
-                _scenario.Steps[(i * 14) + 5].ShouldBe("EstablishContext");
-                _scenario.Steps[(i * 14) + 6].ShouldBe("GivenSomePrecondition");
-                _scenario.Steps[(i * 14) + 7].ShouldBe("AndGivenSomeOtherPrecondition");
-                _scenario.Steps[(i * 14) + 8].ShouldBe("WhenAction");
-                _scenario.Steps[(i * 14) + 9].ShouldBe("AndWhenAnotherAction");
-                _scenario.Steps[(i * 14) + 10].ShouldBe("ThenAnExpectation");
-                _scenario.Steps[(i * 14) + 11].ShouldBe("AndThenAnotherExpectation");
-                _scenario.Steps[(i * 14) + 12].ShouldBe("TearDown");
-               // _scenario.Steps[(i *15) + 13].ShouldBe("EndTestCase");              // Specify end test case method
-                _scenario.Steps[(i * 14) + 13].ShouldBe("Action ExampleLifecycleAction2 - After");
-                _scenario.Steps[(i * 14) + 14].ShouldBe("Action ExampleLifecycleAction1 - After");
+                _scenario.Steps[(i * 14) + 1].Should().Be($"Begin test case {i + 1}");             // Specify begin test case method
+                _scenario.Steps[(i * 14) + 2].Should().Be("Action ExampleLifecycleAction1 - Before");
+                _scenario.Steps[(i * 14) + 3].Should().Be("Action ExampleLifecycleAction2 - Before");
+                _scenario.Steps[(i * 14) + 4].Should().Be("Setup");
+                _scenario.Steps[(i * 14) + 5].Should().Be("EstablishContext");
+                _scenario.Steps[(i * 14) + 6].Should().Be("GivenSomePrecondition");
+                _scenario.Steps[(i * 14) + 7].Should().Be("AndGivenSomeOtherPrecondition");
+                _scenario.Steps[(i * 14) + 8].Should().Be("WhenAction");
+                _scenario.Steps[(i * 14) + 9].Should().Be("AndWhenAnotherAction");
+                _scenario.Steps[(i * 14) + 10].Should().Be("ThenAnExpectation");
+                _scenario.Steps[(i * 14) + 11].Should().Be("AndThenAnotherExpectation");
+                _scenario.Steps[(i * 14) + 12].Should().Be("TearDown");
+               // _scenario.Steps[(i *15) + 13].Should().Be("EndTestCase");              // Specify end test case method
+                _scenario.Steps[(i * 14) + 13].Should().Be("Action ExampleLifecycleAction2 - After");
+                _scenario.Steps[(i * 14) + 14].Should().Be("Action ExampleLifecycleAction1 - After");
             }
         }
 

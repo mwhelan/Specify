@@ -1,15 +1,16 @@
 ﻿using System;
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Configuration;
+using Specify.Tests.Logging;
 using Specify.Tests.Stubs;
 using TestStack.BDDfy;
+using TestStack.BDDfy.Configuration;
 using TestStack.BDDfy.Reporters;
 
 namespace Specify.Tests.Configuration
 {
-    [TestFixture]
+    [NotInParallel]
     public class BddfyTestEngineTests
     {
         [Test]
@@ -20,12 +21,14 @@ namespace Specify.Tests.Configuration
 
             sut.Execute(spec);
 
-            spec.ExamplesWasCalled.ShouldBe(2);
+            spec.ExamplesWasCalled.Should().Be(2);
         }
 
         [Test]
         public void should_handle_specification_without_examples()
         {
+            using var bddfy = new BddfyConfigurationScope();
+            Configurator.Scanners.StoryMetadataScanner = () => Substitute.For<IStoryMetadataScanner>();
             var spec = Substitute.For<IScenario>();
             var sut = new BddfyTestEngine();
 

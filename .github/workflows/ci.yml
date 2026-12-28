@@ -42,7 +42,7 @@ jobs:
         run: dotnet build src/Specify.slnx -c Release --no-restore
 
       - name: Test
-        run: dotnet test src/Specify.slnx -c Release --no-build --logger trx --results-directory TestResults
+        run: dotnet test src/Specify.slnx -c Release --no-build --report-trx --results-directory TestResults
 
       - name: Upload test results
         if: always()

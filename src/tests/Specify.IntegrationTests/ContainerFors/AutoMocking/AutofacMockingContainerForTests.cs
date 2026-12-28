@@ -3,6 +3,7 @@ using Specify.Mocks;
 
 namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 {
+    [InheritsTests]
     public abstract class AutofacMockingContainerForGetTests<TMockFactory> : ContainerForGetTestsBase
         where TMockFactory : IMockFactory
     {
@@ -13,12 +14,15 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
     }
 
+    [InheritsTests]
     public class AutofacNSubstituteContainerForGetTests
         : AutofacMockingContainerForGetTests<NSubstituteMockFactory> { }
 
+    [InheritsTests]
     public class AutofacMoqContainerForGetTests
         : AutofacMockingContainerForGetTests<MoqMockFactory> { }
 
+    [InheritsTests]
     public class AutofacFakeItEasyContainerForGetTests
         : AutofacMockingContainerForGetTests<FakeItEasyMockFactory> { }
 

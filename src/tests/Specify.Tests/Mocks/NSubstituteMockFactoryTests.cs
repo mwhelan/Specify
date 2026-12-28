@@ -2,6 +2,7 @@ using Specify.Mocks;
 
 namespace Specify.Tests.Mocks
 {
+    [InheritsTests]
     public class NSubstituteMockFactoryTests : MockFactoryTestsFor<NSubstituteMockFactory>
     {
         protected override string AssemblyName => "NSubstitute";

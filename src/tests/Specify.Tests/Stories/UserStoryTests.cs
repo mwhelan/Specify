@@ -1,5 +1,4 @@
-﻿using NUnit.Framework;
-using Shouldly;
+﻿using AwesomeAssertions;
 using Specify.Tests.Stubs;
 
 namespace Specify.Tests.Stories
@@ -8,7 +7,7 @@ namespace Specify.Tests.Stories
     {
         private WithdrawCashUserStory SUT;
         
-        [SetUp]
+        [Before(Test)]
         public void SetUp()
         {
             SUT = new WithdrawCashUserStory();
@@ -17,33 +16,33 @@ namespace Specify.Tests.Stories
         [Test]
         public void should_have_default_title_prefix_if_none_is_provided()
         {
-            SUT.TitlePrefix.ShouldBe("Story: ");
+            SUT.TitlePrefix.Should().Be("Story: ");
         }
 
         [Test]
         public void should_return_overridden_properties()
         {
-            SUT.AsA.ShouldBe("As an Account Holder");
+            SUT.AsA.Should().Be("As an Account Holder");
         }
 
         [Test]
         public void should_provide_omitted_clause_prefixes()
         {
-            SUT.IWant.ShouldStartWith("I want");
+            SUT.IWant.Should().StartWithEquivalentOf("I want");
         }
 
         [Test]
         public void should_allow_omitting_clauses()
         {
-            SUT.SoThat.ShouldBe(null);
+            SUT.SoThat.Should().BeNull();
         }
 
         [Test]
         public void should_be_able_to_set_title_and_title_prefix()
         {
             var sut = new TicTacToeUserStory();
-            sut.Title.ShouldBe("Tic Tac Toe Story");
-            sut.TitlePrefix.ShouldBe("User Story 1:");
+            sut.Title.Should().Be("Tic Tac Toe Story");
+            sut.TitlePrefix.Should().Be("User Story 1:");
         }
     }
 }

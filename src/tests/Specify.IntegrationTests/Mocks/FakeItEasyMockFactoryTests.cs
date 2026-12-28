@@ -3,13 +3,13 @@ using System.IO;
 using System.Reflection;
 using FakeItEasy;
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Mocks;
 using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Mocks
 {
+    [InheritsTests]
     public class FakeItEasyMockFactoryTests : MockFactoryTestsFor<FakeItEasyMockFactory>
     {
         [Test]
@@ -22,7 +22,7 @@ namespace Specify.IntegrationTests.Mocks
 
             var result = new ConcreteObjectWithOneInterfaceConstructor(fake).Dependency1.Value;
 
-            result.ShouldBe(11);
+            result.Should().Be(11);
         }
     }
 }

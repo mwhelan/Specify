@@ -1,11 +1,12 @@
-﻿using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+﻿using System;
+using NSubstitute;
+using AwesomeAssertions;
 using Specify.Mocks;
 using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Mocks
 {
+    [InheritsTests]
     public class NSubstituteMockFactoryTests : MockFactoryTestsFor<NSubstituteMockFactory>
     {
         [Test]
@@ -17,7 +18,7 @@ namespace Specify.IntegrationTests.Mocks
 
             var result = new ConcreteObjectWithOneInterfaceConstructor(substitute).Dependency1.Value;
             
-            result.ShouldBe(11);
+            result.Should().Be(11);
         }
 
         [Test]
@@ -26,7 +27,9 @@ namespace Specify.IntegrationTests.Mocks
             var sut = CreateSut();
             var substitute = (ThrowsIfRealCodeRuns)sut.CreateMock(typeof(ThrowsIfRealCodeRuns));
 
-            Should.NotThrow(() => substitute.Run());
+            Action run = () => substitute.Run();
+
+            run.Should().NotThrow();
         }
 
         public abstract class ThrowsIfRealCodeRuns

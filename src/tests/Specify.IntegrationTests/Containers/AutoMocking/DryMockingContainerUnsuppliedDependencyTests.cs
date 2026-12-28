@@ -1,20 +1,19 @@
+using System;
 using DryIoc;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Containers;
 using Specify.Mocks;
 using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Containers.AutoMocking
 {
-    [TestFixture]
     public abstract class DryMockingContainerUnsuppliedDependencyTestsFor<T>
         where T : IMockFactory, new()
     {
         private MockFactoryRecorder _recorder;
         private DryMockingContainer SUT;
 
-        [SetUp]
+        [Before(Test)]
         public void SetUp()
         {
             _recorder = new MockFactoryRecorder(new T());
@@ -26,9 +25,9 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         {
             var result = SUT.Get<IFoo>();
 
-            result.ShouldNotBeNull();
-            result.ShouldBeSameAs(_recorder.TheMockCreatedFor(typeof(IFoo)));
-            SUT.Get<IFoo>().ShouldBeSameAs(result);
+            result.Should().NotBeNull();
+            result.Should().BeSameAs(_recorder.TheMockCreatedFor(typeof(IFoo)));
+            SUT.Get<IFoo>().Should().BeSameAs(result);
         }
 
         [Test]
@@ -36,13 +35,15 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         {
             var result = SUT.Get<MockableDependency>();
 
-            result.GetType().ShouldBe(typeof(MockableDependency));
+            result.GetType().Should().Be(typeof(MockableDependency));
         }
 
         [Test]
         public void Get_should_throw_for_an_unregistered_abstract_class()
         {
-            Should.Throw<ContainerException>(() => SUT.Get<AbstractMockableDependency>());
+            Action get = () => SUT.Get<AbstractMockableDependency>();
+
+            get.Should().Throw<ContainerException>();
         }
 
         [Test]
@@ -50,18 +51,21 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         {
             SUT.Set(new MockableDependency(), "named");
 
-            Should.Throw<ContainerException>(() => SUT.Get<MockableDependency>());
+            Action get = () => SUT.Get<MockableDependency>();
+
+            get.Should().Throw<ContainerException>();
         }
 
         [Test]
         public void CanResolve_should_return_true_for_unregistered_classes_it_can_build()
         {
-            SUT.CanResolve<ConstructionCountingDependency>().ShouldBeTrue();
-            SUT.CanResolve<SubjectWithConstructionCountingDependency>().ShouldBeTrue();
-            SUT.CanResolve<ConcreteWithInterfaceDependency>().ShouldBeTrue();
+            SUT.CanResolve<ConstructionCountingDependency>().Should().BeTrue();
+            SUT.CanResolve<SubjectWithConstructionCountingDependency>().Should().BeTrue();
+            SUT.CanResolve<ConcreteWithInterfaceDependency>().Should().BeTrue();
         }
 
         [Test]
+        [NotInParallel]
         public void CanResolve_should_create_nothing()
         {
             var constructionsBefore = ConstructionCountingDependency.Constructions;
@@ -70,56 +74,55 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
             SUT.CanResolve<SubjectWithConstructionCountingDependency>();
             SUT.CanResolve<ConcreteWithInterfaceDependency>();
 
-            ConstructionCountingDependency.Constructions.ShouldBe(constructionsBefore);
-            SUT.GetMultiple<IFoo>().ShouldBeEmpty();
+            ConstructionCountingDependency.Constructions.Should().Be(constructionsBefore);
+            SUT.GetMultiple<IFoo>().Should().BeEmpty();
         }
 
         [Test]
         public void CanResolve_should_return_false_for_an_abstract_class_with_a_protected_constructor()
         {
-            SUT.CanResolve<AbstractMockableDependency>().ShouldBeFalse();
+            SUT.CanResolve<AbstractMockableDependency>().Should().BeFalse();
         }
 
         [Test]
         public void CanResolve_should_return_true_for_a_private_parameterless_constructor_that_Get_uses()
         {
-            SUT.CanResolve<ConcreteObjectWithPrivateConstructor>().ShouldBeTrue();
+            SUT.CanResolve<ConcreteObjectWithPrivateConstructor>().Should().BeTrue();
 
-            SUT.Get<ConcreteObjectWithPrivateConstructor>().GetType().ShouldBe(typeof(ConcreteObjectWithPrivateConstructor));
+            SUT.Get<ConcreteObjectWithPrivateConstructor>().GetType().Should().Be(typeof(ConcreteObjectWithPrivateConstructor));
         }
 
         [Test]
         public void CanResolve_should_return_false_for_a_class_that_Get_builds_with_a_smaller_constructor()
         {
-            SUT.CanResolve<ClassWithIntAndParameterlessConstructors>().ShouldBeFalse();
+            SUT.CanResolve<ClassWithIntAndParameterlessConstructors>().Should().BeFalse();
 
-            SUT.Get<ClassWithIntAndParameterlessConstructors>().BuiltWithParameterlessConstructor.ShouldBeTrue();
+            SUT.Get<ClassWithIntAndParameterlessConstructors>().BuiltWithParameterlessConstructor.Should().BeTrue();
         }
     }
 
-    [TestFixture]
+    [InheritsTests]
     public class DryNSubstituteMockingContainerUnsuppliedDependencyTests
         : DryMockingContainerUnsuppliedDependencyTestsFor<NSubstituteMockFactory>
     { }
 
-    [TestFixture]
+    [InheritsTests]
     public class DryMoqMockingContainerUnsuppliedDependencyTests
         : DryMockingContainerUnsuppliedDependencyTestsFor<MoqMockFactory>
     { }
 
-    [TestFixture]
+    [InheritsTests]
     public class DryFakeItEasyMockingContainerUnsuppliedDependencyTests
         : DryMockingContainerUnsuppliedDependencyTestsFor<FakeItEasyMockFactory>
     { }
 
-    [TestFixture]
     public abstract class DryMockingApplicationContainerTestsFor<T>
         where T : IMockFactory, new()
     {
         private MockFactoryRecorder _recorder;
         private DryContainer SUT;
 
-        [SetUp]
+        [Before(Test)]
         public void SetUp()
         {
             _recorder = new MockFactoryRecorder(new T());
@@ -131,10 +134,10 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         {
             var mocks = GetFromThreeTestContainers();
 
-            mocks.ShouldAllBe(mock => mock != null);
-            mocks[1].ShouldNotBeSameAs(mocks[0]);
-            mocks[2].ShouldNotBeSameAs(mocks[0]);
-            mocks[2].ShouldNotBeSameAs(mocks[1]);
+            mocks.Should().OnlyContain(mock => mock != null);
+            mocks[1].Should().NotBeSameAs(mocks[0]);
+            mocks[2].Should().NotBeSameAs(mocks[0]);
+            mocks[2].Should().NotBeSameAs(mocks[1]);
         }
 
         [Test]
@@ -144,11 +147,11 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
 
             var made = _recorder.MocksCreatedFor(typeof(IFoo));
 
-            mocks.ShouldAllBe(mock => mock != null);
-            made.Count.ShouldBe(3);
-            mocks[0].ShouldBeSameAs(made[0]);
-            mocks[1].ShouldBeSameAs(made[1]);
-            mocks[2].ShouldBeSameAs(made[2]);
+            mocks.Should().OnlyContain(mock => mock != null);
+            made.Count.Should().Be(3);
+            mocks[0].Should().BeSameAs(made[0]);
+            mocks[1].Should().BeSameAs(made[1]);
+            mocks[2].Should().BeSameAs(made[2]);
         }
 
         // Right behaviour: each test container disposes only its own objects.
@@ -159,12 +162,12 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
             var second = SUT.Get<IContainer>();
             var instance = new DisposableDependency();
             second.Set(instance);
-            second.Get<DisposableDependency>().ShouldBeSameAs(instance);
-            instance.IsDisposed.ShouldBeFalse();
+            second.Get<DisposableDependency>().Should().BeSameAs(instance);
+            instance.IsDisposed.Should().BeFalse();
 
             first.Dispose();
 
-            instance.IsDisposed.ShouldBeTrue();
+            instance.IsDisposed.Should().BeTrue();
         }
 
         // Right behaviour: each test container disposes only its own objects.
@@ -174,11 +177,11 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
             SUT.Set<DisposableDependency>();
             var singleton = SUT.Get<DisposableDependency>();
             var testContainer = SUT.Get<IContainer>();
-            singleton.IsDisposed.ShouldBeFalse();
+            singleton.IsDisposed.Should().BeFalse();
 
             testContainer.Dispose();
 
-            singleton.IsDisposed.ShouldBeTrue();
+            singleton.IsDisposed.Should().BeTrue();
         }
 
         private IFoo[] GetFromThreeTestContainers()
@@ -193,17 +196,17 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
     }
 
-    [TestFixture]
+    [InheritsTests]
     public class DryNSubstituteMockingApplicationContainerTests
         : DryMockingApplicationContainerTestsFor<NSubstituteMockFactory>
     { }
 
-    [TestFixture]
+    [InheritsTests]
     public class DryMoqMockingApplicationContainerTests
         : DryMockingApplicationContainerTestsFor<MoqMockFactory>
     { }
 
-    [TestFixture]
+    [InheritsTests]
     public class DryFakeItEasyMockingApplicationContainerTests
         : DryMockingApplicationContainerTestsFor<FakeItEasyMockFactory>
     { }

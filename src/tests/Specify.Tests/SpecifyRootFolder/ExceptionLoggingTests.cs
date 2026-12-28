@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using AwesomeAssertions;
-using NUnit.Framework;
 using Serilog.Events;
 using Serilog.Parsing;
 using Specify.Exceptions;
@@ -10,10 +9,10 @@ using Specify.Tests.Stubs;
 
 namespace Specify.Tests.SpecifyRootFolder
 {
-    [TestFixture]
+    [NotInParallel]
     public class ExceptionLoggingTests
     {
-        [SetUp]
+        [Before(Test)]
         public void StartSpecify()
         {
             // The exceptions read Specify's configuration while they build their messages, which starts

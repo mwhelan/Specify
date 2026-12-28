@@ -1,10 +1,8 @@
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Containers.Ioc.Application
 {
-    [TestFixture]
     public abstract class ApplicationContainerTestsFor<T> where T : IContainer
     {
         protected abstract T CreateSut();
@@ -16,7 +14,7 @@ namespace Specify.IntegrationTests.Containers.Ioc.Application
             sut.Set<IDependency1>(new Dependency1());
             var childContainer = sut.Get<IContainer>();
             sut.Get<IDependency1>()
-                .ShouldBeSameAs(childContainer.Get<IDependency1>());
+                .Should().BeSameAs(childContainer.Get<IDependency1>());
         }
 
         [Test]
@@ -29,7 +27,7 @@ namespace Specify.IntegrationTests.Containers.Ioc.Application
             childContainer.Set<IDependency1>(new Dependency1());
 
             sut.Get<IDependency1>()
-                .ShouldNotBeSameAs(childContainer.Get<IDependency1>());
+                .Should().NotBeSameAs(childContainer.Get<IDependency1>());
         }
 
         [Test]
@@ -42,7 +40,7 @@ namespace Specify.IntegrationTests.Containers.Ioc.Application
 
             childContainer.Set<IDependency1>(new Dependency1());
 
-            sut.Get<IDependency1>().ShouldBeSameAs(instance);
+            sut.Get<IDependency1>().Should().BeSameAs(instance);
         }
     }
 }

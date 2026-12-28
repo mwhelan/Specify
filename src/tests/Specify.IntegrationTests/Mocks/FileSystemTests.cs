@@ -1,10 +1,8 @@
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Mocks;
 
 namespace Specify.IntegrationTests.Mocks
 {
-    [TestFixture]
     public class FileSystemTests
     {
         [Test]
@@ -12,7 +10,7 @@ namespace Specify.IntegrationTests.Mocks
         {
             var sut = new FileSystem();
             sut.IsAssemblyAvailable("NSubstitute")
-                .ShouldBe(true);
+                .Should().BeTrue();
         }
 
         [Test]
@@ -20,7 +18,7 @@ namespace Specify.IntegrationTests.Mocks
         {
             var sut = new FileSystem();
             sut.IsAssemblyAvailable("blah")
-                .ShouldBe(false);
+                .Should().BeFalse();
         }
     }
 }

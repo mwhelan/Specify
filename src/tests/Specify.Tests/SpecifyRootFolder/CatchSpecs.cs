@@ -1,8 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Tests.Stubs;
 
 namespace Specify.Tests.Root
@@ -15,7 +14,7 @@ namespace Specify.Tests.Root
             public void throwing_action_should_return_same_exception()
             {
                 Catch.Exception(() => throw new InvalidOperationException())
-                    .ShouldBeOfType<InvalidOperationException>();
+                    .Should().BeOfType<InvalidOperationException>();
             }
 
             [Test]
@@ -26,7 +25,7 @@ namespace Specify.Tests.Root
                     var x = 1;
                     x++;
                 })
-                    .ShouldBe(null);
+                    .Should().BeNull();
             }
         }
 
@@ -35,7 +34,7 @@ namespace Specify.Tests.Root
             private int _returnValue;
             private IDependency1 _behaviour;
 
-            [SetUp]
+            [Before(Test)]
             public void SetUp()
             {
                 _returnValue = 3;
@@ -49,8 +48,8 @@ namespace Specify.Tests.Root
 
                 var result = Catch.Exception<int>(() => _returnValue = _behaviour.Value);
 
-                result.ShouldBeOfType<InvalidOperationException>();
-                _returnValue.ShouldBe(3);
+                result.Should().BeOfType<InvalidOperationException>();
+                _returnValue.Should().Be(3);
             }
 
             [Test]
@@ -60,8 +59,8 @@ namespace Specify.Tests.Root
 
                 var result = Catch.Exception<int>(() => _returnValue = _behaviour.Value);
 
-                result.ShouldBe(null);
-                _returnValue.ShouldBe(23);
+                result.Should().BeNull();
+                _returnValue.Should().Be(23);
             }
         }
 
@@ -71,14 +70,14 @@ namespace Specify.Tests.Root
             public void throwing_matching_exception_should_return_same_exception()
             {
                 Catch.Only<InvalidOperationException>(() => { throw new InvalidOperationException(); })
-                    .ShouldBeOfType<InvalidOperationException>();
+                    .Should().BeOfType<InvalidOperationException>();
             }
 
             [Test]
             public void throwing_non_matching_exception_should_throw_non_matching_exception()
             {
                 Action action = () => Catch.Only<InvalidOperationException>(() => { throw new ArgumentException(); });
-                Should.Throw<ArgumentException>(action);
+                action.Should().Throw<ArgumentException>();
             }
 
             [Test]
@@ -89,7 +88,7 @@ namespace Specify.Tests.Root
                     var x = 1;
                     x++;
                 })
-                    .ShouldBe(null);
+                    .Should().BeNull();
             }
         }
 
@@ -99,14 +98,14 @@ namespace Specify.Tests.Root
             public async Task throwing_action_should_return_same_exception()
             {
                 var exception = await Catch.ExceptionAsync(() => new AsyncStub().ThrowAsync() );
-                exception.ShouldBeOfType<InvalidOperationException>();
+                exception.Should().BeOfType<InvalidOperationException>();
             }
 
             [Test]
             public async Task non_throwing_action_should_return_null()
             {
                 var exception = await Catch.ExceptionAsync(() => new AsyncStub().NonThrowAsync() );
-                exception.ShouldBe(null);
+                exception.Should().BeNull();
             }
         }
 

@@ -1,11 +1,9 @@
 ﻿using System.Linq;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Containers.Ioc
 {
-    [TestFixture]
     public abstract class IocContainerGetTestsFor<T> 
         where T : IContainer
     {
@@ -16,8 +14,8 @@ namespace Specify.IntegrationTests.Containers.Ioc
         {
             var sut = CreateSut();
 
-            sut.CanResolve<ConcreteObjectWithNoConstructor>().ShouldBe(false);
-            sut.CanResolve<IDependency1>().ShouldBe(false);
+            sut.CanResolve<ConcreteObjectWithNoConstructor>().Should().BeFalse();
+            sut.CanResolve<IDependency1>().Should().BeFalse();
         }
 
         [Test]
@@ -25,8 +23,8 @@ namespace Specify.IntegrationTests.Containers.Ioc
         {
             var sut = CreateSut();
             var result = sut.GetMultiple<IDependency3>();
-            result.ShouldBe(Enumerable.Empty<object>());
-            result.Count().ShouldBe(0);
+            result.Should().BeEmpty();
+            result.Count().Should().Be(0);
         }
 
         [Test]
@@ -34,12 +32,12 @@ namespace Specify.IntegrationTests.Containers.Ioc
         {
             var sut = CreateSut();
             var result = sut.GetMultiple(typeof(IDependency3));
-            result.ShouldBe(Enumerable.Empty<object>());
-            result.Count().ShouldBe(0);
+            result.Should().BeEmpty();
+            result.Count().Should().Be(0);
         }
     }
 
-    [TestFixture]
+    [InheritsTests]
     public abstract class IocContainerSetTestsFor<T> : ContainerSpecsFor<T>
         where T : IContainer
     {
@@ -48,7 +46,7 @@ namespace Specify.IntegrationTests.Containers.Ioc
         {
             var sut = CreateSut();
             sut.Set<ConcreteObjectWithNoConstructor>();
-            sut.CanResolve<ConcreteObjectWithNoConstructor>().ShouldBe(true);
+            sut.CanResolve<ConcreteObjectWithNoConstructor>().Should().BeTrue();
         }
 
         [Test]
@@ -56,7 +54,7 @@ namespace Specify.IntegrationTests.Containers.Ioc
         {
             var sut = CreateSut();
             sut.Set<ConcreteObjectWithOneInterfaceConstructor>();
-            sut.CanResolve<ConcreteObjectWithOneInterfaceConstructor>().ShouldBe(false);
+            sut.CanResolve<ConcreteObjectWithOneInterfaceConstructor>().Should().BeFalse();
         }
 
         [Test]
@@ -67,7 +65,7 @@ namespace Specify.IntegrationTests.Containers.Ioc
             sut.Set<ConcreteObjectWithOneInterfaceConstructor>();
             sut.Set<IDependency1, Dependency1>();
 
-            sut.CanResolve<ConcreteObjectWithOneInterfaceConstructor>().ShouldBe(true);
+            sut.CanResolve<ConcreteObjectWithOneInterfaceConstructor>().Should().BeTrue();
         }
 
         [Test]
@@ -75,7 +73,7 @@ namespace Specify.IntegrationTests.Containers.Ioc
         {
             var sut = CreateSut();
             sut.Set<IDependency1, Dependency1>();
-            sut.CanResolve<IDependency1>().ShouldBe(true);
+            sut.CanResolve<IDependency1>().Should().BeTrue();
         }
 
         [Test]
@@ -83,7 +81,7 @@ namespace Specify.IntegrationTests.Containers.Ioc
         {
             var sut = CreateSut();
             sut.Set<IDependency2, Dependency2>();
-            sut.Get<IDependency2>().ShouldBeSameAs(sut.Get<IDependency2>());
+            sut.Get<IDependency2>().Should().BeSameAs(sut.Get<IDependency2>());
         }
 
         [Test]
@@ -94,8 +92,8 @@ namespace Specify.IntegrationTests.Containers.Ioc
             sut.SetMultiple<IDependency3>(new[] { typeof(Dependency3), typeof(Dependency4) });
 
             var result = sut.GetMultiple(typeof(IDependency3)).ToList();
-            result.Count.ShouldBe(2);
-            result.ForEach(x => x.ShouldBeAssignableTo<IDependency3>());
+            result.Count.Should().Be(2);
+            result.ForEach(x => x.Should().BeAssignableTo<IDependency3>());
         }
 
         [Test]
@@ -106,8 +104,8 @@ namespace Specify.IntegrationTests.Containers.Ioc
             sut.SetMultiple(typeof(IDependency3), new[] { typeof(Dependency3), typeof(Dependency4) });
 
             var result = sut.GetMultiple<IDependency3>().ToList();
-            result.Count.ShouldBe(2);
-            result.ForEach(x => x.ShouldBeAssignableTo<IDependency3>());
+            result.Count.Should().Be(2);
+            result.ForEach(x => x.Should().BeAssignableTo<IDependency3>());
         }
 
         [Test]
@@ -117,8 +115,8 @@ namespace Specify.IntegrationTests.Containers.Ioc
             sut.SetMultiple<IDependency3>(new[] { typeof(Dependency3), typeof(Dependency4) });
 
             var result = sut.GetMultiple<IDependency3>().ToList();
-            result.Count.ShouldBe(2);
-            result.ForEach(x => x.ShouldBeAssignableTo<IDependency3>());
+            result.Count.Should().Be(2);
+            result.ForEach(x => x.Should().BeAssignableTo<IDependency3>());
         }
 
         [Test]
@@ -128,8 +126,8 @@ namespace Specify.IntegrationTests.Containers.Ioc
             sut.SetMultiple<IDependency3>(new[] { typeof(Dependency3), typeof(Dependency4) });
 
             var result = sut.GetMultiple(typeof(IDependency3)).ToList();
-            result.Count.ShouldBe(2);
-            result.ForEach(x => x.ShouldBeAssignableTo<IDependency3>());
+            result.Count.Should().Be(2);
+            result.ForEach(x => x.Should().BeAssignableTo<IDependency3>());
         }
     }
 }

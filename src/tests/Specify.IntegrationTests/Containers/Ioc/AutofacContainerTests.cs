@@ -6,6 +6,7 @@ using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Containers.Ioc
 {
+    [InheritsTests]
     public class AutofacContainerTests : IocContainerGetTestsFor<AutofacContainer>
     {
         protected override AutofacContainer CreateSut()

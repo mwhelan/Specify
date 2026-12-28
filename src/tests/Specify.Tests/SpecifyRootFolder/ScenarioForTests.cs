@@ -1,7 +1,6 @@
 using System;
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Configuration.StepScanners;
 using Specify.Exceptions;
 using Specify.Tests.Stubs;
@@ -10,7 +9,7 @@ using TestStack.BDDfy.Configuration;
 
 namespace Specify.Tests.SpecifyRootFolder
 {
-    [TestFixture]
+    [NotInParallel]
     public class ScenarioForTests
     {
         [Test]
@@ -26,21 +25,21 @@ namespace Specify.Tests.SpecifyRootFolder
                 .WithExamples(sut.Examples)
                 .BDDfy(sut.Title);
 
-            sut.Steps[0].ShouldBe("Constructor");
+            sut.Steps[0].Should().Be("Constructor");
 
             for (int i = 0; i < sut.Examples.Count; i++)
             {
-                //sut.Steps[(i*11)+1].ShouldBe("BeginTestCase");             // Specify begin test case method
-                sut.Steps[(i*9)+1].ShouldBe("Setup");
-                sut.Steps[(i*9)+2].ShouldBe("EstablishContext");
-                sut.Steps[(i*9)+3].ShouldBe("GivenSomePrecondition");
-                sut.Steps[(i*9)+4].ShouldBe("AndGivenSomeOtherPrecondition");
-                sut.Steps[(i*9)+5].ShouldBe("WhenAction");
-                sut.Steps[(i*9)+6].ShouldBe("AndWhenAnotherAction");
-                sut.Steps[(i*9)+7].ShouldBe("ThenAnExpectation");
-                sut.Steps[(i*9)+8].ShouldBe("AndThenAnotherExpectation");
-                sut.Steps[(i*9)+9].ShouldBe("TearDown");
-                //sut.Steps[(i*11)+11].ShouldBe("EndTestCase");              // Specify end test case method
+                //sut.Steps[(i*11)+1].Should().Be("BeginTestCase");             // Specify begin test case method
+                sut.Steps[(i*9)+1].Should().Be("Setup");
+                sut.Steps[(i*9)+2].Should().Be("EstablishContext");
+                sut.Steps[(i*9)+3].Should().Be("GivenSomePrecondition");
+                sut.Steps[(i*9)+4].Should().Be("AndGivenSomeOtherPrecondition");
+                sut.Steps[(i*9)+5].Should().Be("WhenAction");
+                sut.Steps[(i*9)+6].Should().Be("AndWhenAnotherAction");
+                sut.Steps[(i*9)+7].Should().Be("ThenAnExpectation");
+                sut.Steps[(i*9)+8].Should().Be("AndThenAnotherExpectation");
+                sut.Steps[(i*9)+9].Should().Be("TearDown");
+                //sut.Steps[(i*11)+11].Should().Be("EndTestCase");              // Specify end test case method
             }
         }
 
@@ -52,19 +51,19 @@ namespace Specify.Tests.SpecifyRootFolder
 
             sut.BDDfy();
 
-            sut.Steps[0].ShouldBe("Constructor");
+            sut.Steps[0].Should().Be("Constructor");
 
-            //sut.Steps[1].ShouldBe("BeginTestCase"); // Specify begin test case method
-            sut.Steps[1].ShouldBe("Setup");
-            sut.Steps[2].ShouldBe("EstablishContext");
-            sut.Steps[3].ShouldBe("GivenSomePrecondition");
-            sut.Steps[4].ShouldBe("AndGivenSomeOtherPrecondition");
-            sut.Steps[5].ShouldBe("WhenAction");
-            sut.Steps[6].ShouldBe("AndWhenAnotherAction");
-            sut.Steps[7].ShouldBe("ThenAnExpectation");
-            sut.Steps[8].ShouldBe("AndThenAnotherExpectation");
-            sut.Steps[9].ShouldBe("TearDown");
-            //sut.Steps[11].ShouldBe("EndTestCase"); // Specify end test case method
+            //sut.Steps[1].Should().Be("BeginTestCase"); // Specify begin test case method
+            sut.Steps[1].Should().Be("Setup");
+            sut.Steps[2].Should().Be("EstablishContext");
+            sut.Steps[3].Should().Be("GivenSomePrecondition");
+            sut.Steps[4].Should().Be("AndGivenSomeOtherPrecondition");
+            sut.Steps[5].Should().Be("WhenAction");
+            sut.Steps[6].Should().Be("AndWhenAnotherAction");
+            sut.Steps[7].Should().Be("ThenAnExpectation");
+            sut.Steps[8].Should().Be("AndThenAnotherExpectation");
+            sut.Steps[9].Should().Be("TearDown");
+            //sut.Steps[11].Should().Be("EndTestCase"); // Specify end test case method
 
         }
 
@@ -82,7 +81,7 @@ namespace Specify.Tests.SpecifyRootFolder
             var sut = CreateSut();
             var result = sut.SUT;
 
-            sut.SUT.ShouldBeSameAs(result);
+            sut.SUT.Should().BeSameAs(result);
             sut.Container.SourceContainer.Received<IContainer>(1).Get<ConcreteObjectWithNoConstructor>();
         }
         [Test]
@@ -94,8 +93,8 @@ namespace Specify.Tests.SpecifyRootFolder
 
             sut.SUT = instance;
 
-            sut.SUT.ShouldBeSameAs(instance);
-            sut.SUT.ShouldNotBeSameAs(original);
+            sut.SUT.Should().BeSameAs(instance);
+            sut.SUT.Should().NotBeSameAs(original);
         }
 
         [Test]
@@ -111,8 +110,10 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             var sut = CreateSut();
             var result = sut.SUT;
-            Should.Throw<InterfaceRegistrationException>(() => sut.Container.Set<ConcreteObjectWithNoConstructor>())
-                .Message.ShouldBe("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
+            Action register = () => sut.Container.Set<ConcreteObjectWithNoConstructor>();
+
+            register.Should().Throw<InterfaceRegistrationException>()
+                .Which.Message.Should().Be("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
         }
 
         [Test]
@@ -131,8 +132,10 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             var sut = CreateSut();
             var result = sut.SUT;
-            Should.Throw<InterfaceRegistrationException>(() => sut.Container.Set(new ConcreteObjectWithNoConstructor()))
-                .Message.ShouldBe("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
+            Action register = () => sut.Container.Set(new ConcreteObjectWithNoConstructor());
+
+            register.Should().Throw<InterfaceRegistrationException>()
+                .Which.Message.Should().Be("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
         }    
     
         [Test]
@@ -147,7 +150,7 @@ namespace Specify.Tests.SpecifyRootFolder
         public void scenario_title_should_be_full_class_name_including_parent_class_names()
         {
             var sut = new ParentScenario.ChildScenario.GrandChildScenario();
-            sut.Title.ShouldBe("Parent Scenario + Child Scenario + Grand Child Scenario");
+            sut.Title.Should().Be("Parent Scenario + Child Scenario + Grand Child Scenario");
         }
 
         [Test]
@@ -157,28 +160,29 @@ namespace Specify.Tests.SpecifyRootFolder
             var title = sut.Title;
 
             var genericArgumentsStart = title.IndexOf('[');
-            genericArgumentsStart.ShouldBeGreaterThan(0);
-            title.Substring(0, genericArgumentsStart).ShouldBe("Generic Parent Scenario + Nested Generic Scenario`1");
-            title.Substring(genericArgumentsStart).ShouldNotContain(" + ");
+            genericArgumentsStart.Should().BeGreaterThan(0);
+            title.Substring(0, genericArgumentsStart).Should().Be("Generic Parent Scenario + Nested Generic Scenario`1");
+            title.Substring(genericArgumentsStart).Should().NotContainEquivalentOf(" + ");
         }
 
-        [TestCase(@"Scenario", @"Scenario")]
-        [TestCase(@"Parent+Child+GrandChild", @"Parent|Child|GrandChild")]
-        [TestCase(@"Odd\+Name+Child", @"Odd\+Name|Child")]
-        [TestCase(@"Ends\\+Child", @"Ends\\|Child")]
-        [TestCase(@"Odd\[Name+Child", @"Odd\[Name|Child")]
-        [TestCase(@"Parent+Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]", @"Parent|Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]")]
-        [TestCase(@"Trailing\", @"Trailing\")]
+        [Test]
+        [Arguments(@"Scenario", @"Scenario")]
+        [Arguments(@"Parent+Child+GrandChild", @"Parent|Child|GrandChild")]
+        [Arguments(@"Odd\+Name+Child", @"Odd\+Name|Child")]
+        [Arguments(@"Ends\\+Child", @"Ends\\|Child")]
+        [Arguments(@"Odd\[Name+Child", @"Odd\[Name|Child")]
+        [Arguments(@"Parent+Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]", @"Parent|Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]")]
+        [Arguments(@"Trailing\", @"Trailing\")]
         public void nesting_levels_should_split_only_on_unescaped_plus_before_generic_arguments(string input, string expected)
         {
-            string.Join("|", Config.SplitNestingLevels(input)).ShouldBe(expected);
+            string.Join("|", Config.SplitNestingLevels(input)).Should().Be(expected);
         }
 
 		[Test]
         public void unit_specification_title_should_be_class_name()
         {
             var sut = CreateSut();
-            sut.Title.ShouldBe("Unit Scenario With All Supported Steps In Random Order");
+            sut.Title.Should().Be("Unit Scenario With All Supported Steps In Random Order");
         }
 
         [Test]
@@ -186,14 +190,14 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             var container = new ContainerFor<ConcreteObjectWithNoConstructor>(Substitute.For<IContainer>());
             var sut = new UserStoryScenarioWithAllSupportedStepsInRandomOrder {Container = container};
-            sut.Title.ShouldBe("User Story Scenario With All Supported Steps In Random Order");
+            sut.Title.Should().Be("User Story Scenario With All Supported Steps In Random Order");
         }
         [Test]
         public void scenario_title_should_be_number_and_class_name_if_number_greater_than_zero()
         {
             var container = new ContainerFor<ConcreteObjectWithNoConstructor>(Substitute.For<IContainer>());
             var sut = new UserStoryScenarioWithAllSupportedStepsInRandomOrder {Container = container, Number = 3};
-            sut.Title.ShouldBe("03: User Story Scenario With All Supported Steps In Random Order");
+            sut.Title.Should().Be("03: User Story Scenario With All Supported Steps In Random Order");
         }
 
         [Test]
@@ -205,15 +209,16 @@ namespace Specify.Tests.SpecifyRootFolder
 
             var sut = new UserStoryScenarioWithAllSupportedStepsInRandomOrder { Container = container, Number = 3 };
 
-            sut.Title.ShouldBe("Scenario 03");
+            sut.Title.Should().Be("Scenario 03");
             Config.ScenarioTitle = originalTitle;
         }
 
-        [TestCase(typeof(StubScenarioWithNumberOverridden))]
-        [TestCase(typeof(StubScenarioWithNumberSetCtor))]
+        [Test]
+        [Arguments(typeof(StubScenarioWithNumberOverridden))]
+        [Arguments(typeof(StubScenarioWithNumberSetCtor))]
         public void scenario_number_can_be_set_in_scenario(Type scenarioType)
         {
-            scenarioType.Create<IScenario>().Number.ShouldBe(29);
+            scenarioType.Create<IScenario>().Number.Should().Be(29);
         }
 
         private static UnitScenarioWithAllSupportedStepsInRandomOrder CreateSut()

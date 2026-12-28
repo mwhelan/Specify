@@ -1,27 +1,25 @@
 using System.Collections.Generic;
 using System.Linq;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Configuration.Scanners;
 using Specify.Tests.Stubs;
 
 namespace Specify.Tests.SpecifyRootFolder
 {
-    [TestFixture]
     public class TypeExtensionsTests
     {
         [Test]
         public void Create_generic_should_create_instance_of_type()
         {
             typeof(Dependency1).Create<IDependency1>()
-                .ShouldBeOfType<Dependency1>();
+                .Should().BeOfType<Dependency1>();
         }
 
         [Test]
         public void Create_should_create_instance_of_type()
         {
             typeof(Dependency1).Create()
-                .ShouldBeOfType<Dependency1>();
+                .Should().BeOfType<Dependency1>();
         }
 
         [Test]
@@ -29,10 +27,10 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof(Dependency1)
                 .IsConcreteTypeOf<IDependency1>()
-                .ShouldBeTrue();
+                .Should().BeTrue();
             typeof(Dependency1)
                 .IsConcreteTypeOf(typeof(IDependency1))
-                .ShouldBeTrue();
+                .Should().BeTrue();
         }
 
         [Test]
@@ -40,16 +38,16 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof(IDependency1)
                 .IsConcreteTypeOf<IDependency1>()
-                .ShouldBeFalse();
+                .Should().BeFalse();
             typeof(ConfigScanner)
                 .IsConcreteTypeOf<ConfigScanner>()
-                .ShouldBeFalse();
+                .Should().BeFalse();
             typeof(IDependency1)
                 .IsConcreteTypeOf(typeof(IDependency1))
-                .ShouldBeFalse();
+                .Should().BeFalse();
             typeof(ConfigScanner)
                 .IsConcreteTypeOf(typeof(ConfigScanner))
-                .ShouldBeFalse();
+                .Should().BeFalse();
         }
 
         [Test]
@@ -57,10 +55,10 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof(Dependency1)
                 .CanBeCastTo<IDependency1>()
-                .ShouldBeTrue();
+                .Should().BeTrue();
             typeof(Dependency1)
                 .CanBeCastTo(typeof(IDependency1))
-                .ShouldBeTrue();
+                .Should().BeTrue();
         }
 
         [Test]
@@ -68,10 +66,10 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             typeof(Dependency1)
                 .CanBeCastTo<IDependency2>()
-                .ShouldBeFalse();
+                .Should().BeFalse();
             typeof(Dependency1)
                 .CanBeCastTo(typeof(IDependency2))
-                .ShouldBeFalse();
+                .Should().BeFalse();
         }
 
 
@@ -83,10 +81,10 @@ namespace Specify.Tests.SpecifyRootFolder
             IList<string> ilist = new List<string> { "apples", "oranges", "pears" };
             IEnumerable<string> enumerable = Enumerable.Empty<string>();
 
-            array.GetType().IsCollection().ShouldBe(true);
-            list.GetType().IsCollection().ShouldBe(true);
-            ilist.GetType().IsCollection().ShouldBe(true);
-            enumerable.GetType().IsCollection().ShouldBe(true);
+            array.GetType().IsCollection().Should().BeTrue();
+            list.GetType().IsCollection().Should().BeTrue();
+            ilist.GetType().IsCollection().Should().BeTrue();
+            enumerable.GetType().IsCollection().Should().BeTrue();
         }
 
         //[Test]
@@ -97,10 +95,10 @@ namespace Specify.Tests.SpecifyRootFolder
         //    IList<string> ilist = new List<string> { "apples", "oranges", "pears" };
         //    IEnumerable<string> enumerable = Enumerable.Empty<string>();
 
-        //   // array.GetType().GetTypeFromEnumerable().ShouldBe(typeof(string));
-        //    list.GetType().GetTypeFromEnumerable().ShouldBe(typeof(int));
-        //    //ilist.GetType().GetTypeFromEnumerable().ShouldBe(typeof(string));
-        //    //enumerable.GetType().GetTypeFromEnumerable().ShouldBe(typeof(string));
+        //   // array.GetType().GetTypeFromEnumerable().Should().Be(typeof(string));
+        //    list.GetType().GetTypeFromEnumerable().Should().Be(typeof(int));
+        //    //ilist.GetType().GetTypeFromEnumerable().Should().Be(typeof(string));
+        //    //enumerable.GetType().GetTypeFromEnumerable().Should().Be(typeof(string));
         //}
 
     }

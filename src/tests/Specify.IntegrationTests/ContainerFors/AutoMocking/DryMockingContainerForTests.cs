@@ -4,6 +4,7 @@ using Specify.Mocks;
 
 namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 {
+    [InheritsTests]
     public abstract class DryMockingContainerForGetTests<TMockFactory> : ContainerForGetTestsBase
         where TMockFactory : IMockFactory
     {
@@ -16,17 +17,21 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
     }
 
+    [InheritsTests]
     public class DryNSubstituteContainerForGetTests
         : DryMockingContainerForGetTests<NSubstituteMockFactory> { }
 
+    [InheritsTests]
     public class DryMoqContainerForGetTests 
         : DryMockingContainerForGetTests<MoqMockFactory> { }
 
+    [InheritsTests]
     public class DryFakeItEasyContainerForGetTests
         : DryMockingContainerForGetTests<FakeItEasyMockFactory> { }
 
 
 
+    [InheritsTests]
     public abstract class DryMockingContainerForSetTests<TMockFactory> : ContainerForSetTestsBase
         where TMockFactory : IMockFactory
     {
@@ -39,14 +44,17 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
     }
 
+    [InheritsTests]
     public class DryNSubstituteContainerForSetTests
         : DryMockingContainerForSetTests<NSubstituteMockFactory>
     { }
 
+    [InheritsTests]
     public class DryMoqContainerForSetTests
         : DryMockingContainerForSetTests<MoqMockFactory>
     { }
 
+    [InheritsTests]
     public class DryFakeItEasyContainerForSetTests
         : DryMockingContainerForSetTests<FakeItEasyMockFactory>
     { }

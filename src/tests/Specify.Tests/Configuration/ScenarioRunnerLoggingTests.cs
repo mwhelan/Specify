@@ -1,11 +1,10 @@
 using NSubstitute;
-using NUnit.Framework;
 using Specify.Configuration;
 using Specify.Tests.Logging;
 
 namespace Specify.Tests.Configuration
 {
-    [TestFixture]
+    [NotInParallel]
     public class ScenarioRunnerLoggingTests
     {
         [Test]

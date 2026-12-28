@@ -1,17 +1,15 @@
-using NUnit.Framework;
 
 namespace Specify.Tests
 {
-    [TestFixture]
     public abstract class TestsFor<TSut> : Specify.TestsFor<TSut> where TSut : class
     {
-        [SetUp]
+        [Before(Test)]
         public virtual void SetUp()
         {
             BaseSetup();
         }
 
-        [TearDown]
+        [After(Test)]
         public virtual void TearDown()
         {
             BaseTearDown();

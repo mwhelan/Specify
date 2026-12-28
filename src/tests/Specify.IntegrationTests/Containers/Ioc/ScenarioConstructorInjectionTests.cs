@@ -2,8 +2,7 @@
 using Autofac;
 using DryIoc;
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Autofac;
 using Specify.Containers;
 using Specify.Mocks;
@@ -18,7 +17,7 @@ namespace Specify.IntegrationTests.Containers.Ioc
 
         public IContainer SUT { get; set; }
 
-        [SetUp]
+        [Before(Test)]
         public void SetUp()
         {
             SUT = CreateSut();
@@ -30,17 +29,18 @@ namespace Specify.IntegrationTests.Containers.Ioc
         [Test]
         public void DependencyIsInjected()
         {
-            _scenario.Dependency1.ShouldNotBeNull();
-            _scenario.Dependency2.ShouldNotBeNull();
+            _scenario.Dependency1.Should().NotBeNull();
+            _scenario.Dependency2.Should().NotBeNull();
         }
 
         [Test]
         public void DependencyIsSharedOnAPerTestBasis()
         {
-            _scenario.Dependency1.ShouldBeSameAs(_scenario.SUT.Dependency1);
+            _scenario.Dependency1.Should().BeSameAs(_scenario.SUT.Dependency1);
         }
     }
 
+    [InheritsTests]
     public class AutofacScenarioConstructorInjectionTests : ScenarioConstructorInjectionTests<AutofacContainer>
     {
         protected override AutofacContainer CreateSut()
@@ -57,6 +57,7 @@ namespace Specify.IntegrationTests.Containers.Ioc
         }
     }
 
+    [InheritsTests]
     public class DryScenarioConstructorInjectionTests : ScenarioConstructorInjectionTests<DryContainer>
     {
         protected override DryContainer CreateSut()

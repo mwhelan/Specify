@@ -1,7 +1,6 @@
 ﻿using System;
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Autofac;
 using Specify.Configuration;
 using Specify.Configuration.Scanners;
@@ -16,7 +15,7 @@ namespace Specify.IntegrationTests.ConfigScanners
         {
             var sut = CreateSut(new Type[] { });
             var result = sut.GetConfiguration();
-            result.ShouldBeOfType<DefaultAutofacBootstrapper>();
+            result.Should().BeOfType<DefaultAutofacBootstrapper>();
         }
 
         [Test]
@@ -24,7 +23,7 @@ namespace Specify.IntegrationTests.ConfigScanners
         {
             var sut = CreateSut(new[] { typeof(BootstrapperBase) });
             var result = sut.GetConfiguration();
-            result.ShouldBeOfType<DefaultAutofacBootstrapper>();
+            result.Should().BeOfType<DefaultAutofacBootstrapper>();
         }
 
         [Test]
@@ -32,7 +31,7 @@ namespace Specify.IntegrationTests.ConfigScanners
         {
             var sut = CreateSut(new[] { typeof(IBootstrapSpecify) });
             var result = sut.GetConfiguration();
-            result.ShouldBeOfType<DefaultAutofacBootstrapper>();
+            result.Should().BeOfType<DefaultAutofacBootstrapper>();
         }
 
         [Test]
@@ -40,7 +39,7 @@ namespace Specify.IntegrationTests.ConfigScanners
         {
             var sut = CreateSut(new[] { typeof(DefaultAutofacBootstrapper), typeof(TestBootstrapper) });
             var result = sut.GetConfiguration();
-            result.ShouldBeOfType<TestBootstrapper>();
+            result.Should().BeOfType<TestBootstrapper>();
         }
 
         public ConfigScanner CreateSut(Type[] types)

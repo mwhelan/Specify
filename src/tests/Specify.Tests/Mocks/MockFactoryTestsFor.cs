@@ -2,13 +2,11 @@
 using System.IO;
 using System.Reflection;
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Mocks;
 
 namespace Specify.Tests.Mocks
 {
-    [TestFixture]
     public abstract class MockFactoryTestsFor<T> where T : IMockFactory, new()
     {
         protected abstract string AssemblyName { get; }
@@ -21,14 +19,15 @@ namespace Specify.Tests.Mocks
         {
             var fileSystem = Substitute.For<IFileSystem>();
             fileSystem.Load(Arg.Any<string>()).Returns(x => { throw new FileNotFoundException(); });
-            Should.NotThrow(() => CreateSut(fileSystem));
+            Action create = () => CreateSut(fileSystem);
+            create.Should().NotThrow();
         }
 
         [Test]
         public void should_return_Name_of_mocking_framework()
         {
             var sut = CreateSut(Substitute.For<IFileSystem>());
-            sut.MockProviderName.ShouldBe(AssemblyName);
+            sut.MockProviderName.Should().Be(AssemblyName);
         }
     }
 }

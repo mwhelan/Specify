@@ -1,11 +1,11 @@
 using Moq;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Mocks;
 using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Mocks
 {
+    [InheritsTests]
     public class MoqMockFactoryTests : MockFactoryTestsFor<MoqMockFactory>
     {
         [Test]
@@ -17,7 +17,7 @@ namespace Specify.IntegrationTests.Mocks
 
             var result = new ConcreteObjectWithOneInterfaceConstructor(mock).Dependency1.Value;
 
-            result.ShouldBe(11);
+            result.Should().Be(11);
         }
     }
 }

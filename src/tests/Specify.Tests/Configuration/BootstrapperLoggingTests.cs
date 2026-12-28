@@ -1,7 +1,6 @@
 using System;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using NUnit.Framework;
 using Serilog;
 using Serilog.Sinks.InMemory;
 using Specify.Tests.Logging;
@@ -9,7 +8,7 @@ using TestStack.BDDfy;
 
 namespace Specify.Tests.Configuration
 {
-    [TestFixture]
+    [NotInParallel]
     public class BootstrapperLoggingTests
     {
         private const string BootstrapperCategory = "Specify.Configuration.BootstrapperBase";

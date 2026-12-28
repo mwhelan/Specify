@@ -1,6 +1,5 @@
 using System;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Configuration;
 using Specify.Exceptions;
 using Specify.Tests.Stubs;
@@ -13,6 +12,7 @@ namespace Specify.IntegrationTests.Containers
         protected abstract T CreateSut();
 
         [Test]
+        [NotInParallel]
         public void Should_reset_SUT_for_every_example()
         {
             var container = CreateSut();
@@ -20,7 +20,7 @@ namespace Specify.IntegrationTests.Containers
             scenario.SetContainer(container);
             var engine = new BddfyTestEngine();
             Action action = () => engine.Execute(scenario);
-            action.ShouldNotThrow();
+            action.Should().NotThrow();
         }
     }
 
@@ -51,7 +51,7 @@ namespace Specify.IntegrationTests.Containers
 
         public void ThenItShouldBe_(int result)
         {
-            _result.ShouldBe(result);
+            _result.Should().Be(result);
         }
     }
 }

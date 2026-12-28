@@ -1,13 +1,11 @@
 using System;
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Exceptions;
 using Specify.Tests.Stubs;
 
 namespace Specify.Tests.SpecifyRootFolder
 {
-    [TestFixture]
     public class ContainerForTests
     {
         [Test]
@@ -25,7 +23,7 @@ namespace Specify.Tests.SpecifyRootFolder
 
             var result = sut.SystemUnderTest;
 
-            sut.SystemUnderTest.ShouldBeSameAs(result);
+            sut.SystemUnderTest.Should().BeSameAs(result);
             sut.SourceContainer.Received<IContainer>(1).Get<ConcreteObjectWithNoConstructor>();
         }
 
@@ -38,8 +36,8 @@ namespace Specify.Tests.SpecifyRootFolder
 
             sut.SystemUnderTest = instance;
 
-            sut.SystemUnderTest.ShouldBeSameAs(instance);
-            sut.SystemUnderTest.ShouldNotBeSameAs(original);
+            sut.SystemUnderTest.Should().BeSameAs(instance);
+            sut.SystemUnderTest.Should().NotBeSameAs(original);
         }
 
         [Test]
@@ -55,8 +53,10 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             var sut = this.CreateSut<ConcreteObjectWithMultipleConstructors>();
             var result = sut.SystemUnderTest;
-            Should.Throw<InterfaceRegistrationException>(() => sut.Set<ConcreteObjectWithNoConstructor>())
-                .Message.ShouldBe("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
+            Action register = () => sut.Set<ConcreteObjectWithNoConstructor>();
+
+            register.Should().Throw<InterfaceRegistrationException>()
+                .Which.Message.Should().Be("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
         }
 
         [Test]
@@ -72,8 +72,10 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             var sut = this.CreateSut<ConcreteObjectWithMultipleConstructors>();
             var result = sut.SystemUnderTest;
-            Should.Throw<InterfaceRegistrationException>(() => sut.Set<IDependency1, Dependency1>())
-                .Message.ShouldBe("Cannot register service Specify.Tests.Stubs.Dependency1 after SUT is created");
+            Action register = () => sut.Set<IDependency1, Dependency1>();
+
+            register.Should().Throw<InterfaceRegistrationException>()
+                .Which.Message.Should().Be("Cannot register service Specify.Tests.Stubs.Dependency1 after SUT is created");
         }
 
         [Test]
@@ -92,8 +94,10 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             var sut = this.CreateSut<ConcreteObjectWithMultipleConstructors>();
             var result = sut.SystemUnderTest;
-            Should.Throw<InterfaceRegistrationException>(() => sut.Set(new ConcreteObjectWithNoConstructor()))
-                .Message.ShouldBe("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
+            Action register = () => sut.Set(new ConcreteObjectWithNoConstructor());
+
+            register.Should().Throw<InterfaceRegistrationException>()
+                .Which.Message.Should().Be("Cannot register service Specify.Tests.Stubs.ConcreteObjectWithNoConstructor after SUT is created");
         }
 
         [Test]
@@ -105,6 +109,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
+        [NotInParallel]
         public void Get_generic_should_throw_InterfaceResolutionException_if_container_throws()
         {
             var sut = this.CreateSut<ConcreteObjectWithNoConstructor>();
@@ -113,8 +118,8 @@ namespace Specify.Tests.SpecifyRootFolder
 
             Action action = () => sut.Get<ConcreteObjectWithNoConstructor>();
 
-            Should.Throw<InterfaceResolutionException>(action)
-                .Message.ShouldStartWith("Failed to resolve an implementation of Specify.Tests.Stubs.ConcreteObjectWithNoConstructor.");
+            action.Should().Throw<InterfaceResolutionException>()
+                .Which.Message.Should().StartWithEquivalentOf("Failed to resolve an implementation of Specify.Tests.Stubs.ConcreteObjectWithNoConstructor.");
         }
 
         [Test]
@@ -126,6 +131,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
+        [NotInParallel]
         public void Get_should_throw_InterfaceResolutionException_if_container_throws()
         {
             var sut = this.CreateSut<ConcreteObjectWithNoConstructor>();
@@ -134,8 +140,8 @@ namespace Specify.Tests.SpecifyRootFolder
 
             Action action = () => sut.Get(typeof(ConcreteObjectWithNoConstructor));
 
-            Should.Throw<InterfaceResolutionException>(action)
-                .Message.ShouldStartWith("Failed to resolve an implementation of Specify.Tests.Stubs.ConcreteObjectWithNoConstructor.");
+            action.Should().Throw<InterfaceResolutionException>()
+                .Which.Message.Should().StartWithEquivalentOf("Failed to resolve an implementation of Specify.Tests.Stubs.ConcreteObjectWithNoConstructor.");
         }
 
         [Test]

@@ -1,14 +1,13 @@
 ﻿using System;
 using System.Linq;
 using AwesomeAssertions;
-using NUnit.Framework;
 using Serilog.Events;
 using Specify.Tests.Logging;
 using TestStack.BDDfy;
 
 namespace Specify.Tests.Configuration
 {
-    [TestFixture]
+    [NotInParallel]
     public class LoggingProcessorTests
     {
         private const string ScenarioTemplate =

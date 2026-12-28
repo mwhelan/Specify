@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
-using NUnit.Framework;
 using Specify.Configuration;
 using Specify.Exceptions;
 using Specify.Tests.Logging;
@@ -15,7 +14,7 @@ namespace Specify.Tests.Configuration
     /// Pins the text Specify writes to its log, so that a change to how Specify logs can be shown not to
     /// change what it logs. These tests assert on the rendered text, the level and the exception.
     /// </summary>
-    [TestFixture]
+    [NotInParallel]
     public class LoggingOutputTests
     {
         private const string BootstrapperCategory = "Specify.Configuration.BootstrapperBase";
