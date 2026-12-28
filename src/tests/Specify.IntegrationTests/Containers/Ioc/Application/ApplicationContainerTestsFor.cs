@@ -16,7 +16,7 @@ namespace Specify.IntegrationTests.Containers.Ioc.Application
         }
 
         [Test]
-        public void child_should_resolve_same_instance_as_parent()
+        public void should_resolve_the_same_instance_in_child_as_in_parent()
         {
             SUT.Set<IDependency1>(new Dependency1());
             var childContainer = SUT.Get<IContainer>();
@@ -25,7 +25,7 @@ namespace Specify.IntegrationTests.Containers.Ioc.Application
         }
 
         [Test]
-        public void child_should_be_able_to_change_service_implementation_from_parent()
+        public void should_allow_child_to_change_service_implementation_from_parent()
         {
             SUT.Set<IDependency1>(new Dependency1());
             var childContainer = SUT.Get<IContainer>();
@@ -37,7 +37,7 @@ namespace Specify.IntegrationTests.Containers.Ioc.Application
         }
 
         [Test]
-        public void changing_implementation_of_parent_singleton_in_child_should_not_change_parent_implementation()
+        public void should_not_change_parent_implementation_when_child_changes_parent_singleton()
         {
             var instance = new Dependency1();
             SUT.Set<IDependency1>(instance);

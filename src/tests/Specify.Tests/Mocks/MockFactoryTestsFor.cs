@@ -24,7 +24,7 @@ namespace Specify.Tests.Mocks
         }
 
         [Test]
-        public void should_return_Name_of_mocking_framework()
+        public void MockProviderName_should_return_name_of_mocking_framework()
         {
             SUT = CreateSut(Substitute.For<IFileSystem>());
             SUT.MockProviderName.Should().Be(AssemblyName);

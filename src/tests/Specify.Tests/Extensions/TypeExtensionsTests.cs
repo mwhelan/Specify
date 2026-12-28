@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Specify.Configuration.Scanners;
 using Specify.Tests.Stubs;
 
-namespace Specify.Tests.SpecifyRootFolder
+namespace Specify.Tests.Extensions
 {
     public class TypeExtensionsTests
     {

@@ -34,7 +34,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void specify_steps_should_wrap_standard_BDDfy_conventions_with_examples()
+        public void should_wrap_standard_BDDfy_conventions_in_its_steps_with_examples()
         {
             Configurator.Scanners.ExecutableAttributeScanner.Disable();
             Configurator.Scanners.Add(() => new SpecifyExecutableAttributeStepScanner());

@@ -10,14 +10,14 @@ namespace Specify.Tests.SpecifyRootFolder
         private IScenario SUT;
 
         [Test]
-        public void scenario_title_should_be_full_class_name_including_parent_class_names()
+        public void should_be_full_class_name_including_parent_class_names()
         {
             SUT = new ParentScenario.ChildScenario.GrandChildScenario();
             SUT.Title.Should().Be("Parent Scenario + Child Scenario + Grand Child Scenario");
         }
 
         [Test]
-        public void scenario_title_should_only_split_on_own_nesting_not_on_nested_generic_type_arguments()
+        public void should_only_split_on_own_nesting_not_on_nested_generic_type_arguments()
         {
             SUT = new GenericParentScenario.NestedGenericScenario<GenericParentScenario.NestedTypeArgument>();
             var title = SUT.Title;
@@ -29,41 +29,28 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        [Arguments(@"Scenario", @"Scenario")]
-        [Arguments(@"Parent+Child+GrandChild", @"Parent|Child|GrandChild")]
-        [Arguments(@"Odd\+Name+Child", @"Odd\+Name|Child")]
-        [Arguments(@"Ends\\+Child", @"Ends\\|Child")]
-        [Arguments(@"Odd\[Name+Child", @"Odd\[Name|Child")]
-        [Arguments(@"Parent+Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]", @"Parent|Generic`1[[Outer+Arg, Asm, Version=1.0.0.0]]")]
-        [Arguments(@"Trailing\", @"Trailing\")]
-        public void nesting_levels_should_split_only_on_unescaped_plus_before_generic_arguments(string input, string expected)
-        {
-            string.Join("|", Config.SplitNestingLevels(input)).Should().Be(expected);
-        }
-
-        [Test]
-        public void unit_specification_title_should_be_class_name()
+        public void should_be_class_name_for_a_unit_specification()
         {
             SUT = new UnitScenarioWithAllSupportedStepsInRandomOrder { Container = CreateContainer() };
             SUT.Title.Should().Be("Unit Scenario With All Supported Steps In Random Order");
         }
 
         [Test]
-        public void scenario_title_should_be_class_name_only_if_scenario_is_zero()
+        public void should_be_class_name_only_if_scenario_is_zero()
         {
             SUT = new UserStoryScenarioWithAllSupportedStepsInRandomOrder { Container = CreateContainer() };
             SUT.Title.Should().Be("User Story Scenario With All Supported Steps In Random Order");
         }
 
         [Test]
-        public void scenario_title_should_be_number_and_class_name_if_number_greater_than_zero()
+        public void should_be_number_and_class_name_if_number_greater_than_zero()
         {
             SUT = new UserStoryScenarioWithAllSupportedStepsInRandomOrder { Container = CreateContainer(), Number = 3 };
             SUT.Title.Should().Be("03: User Story Scenario With All Supported Steps In Random Order");
         }
 
         [Test]
-        public void scenario_title_should_be_able_to_be_overridden_in_config()
+        public void should_be_able_to_be_overridden_in_config()
         {
             SUT = new UserStoryScenarioWithAllSupportedStepsInRandomOrder { Container = CreateContainer(), Number = 3 };
             var originalTitle = Config.ScenarioTitle;

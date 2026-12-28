@@ -4,7 +4,7 @@ using NSubstitute;
 using AwesomeAssertions;
 using Specify.Tests.Stubs;
 
-namespace Specify.Tests.Root
+namespace Specify.Tests.SpecifyRootFolder
 {
     public class CatchTests
     {

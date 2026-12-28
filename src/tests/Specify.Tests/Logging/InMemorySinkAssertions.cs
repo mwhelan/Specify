@@ -92,17 +92,14 @@ namespace Specify.Tests.Logging
                                     logEvent.Exception.Message == expectedException.Message))
                 .ToList();
 
-            if (matching.Count < nthItem)
-            {
-                var allLogs = string.Join(Environment.NewLine, sink.LogEvents
-                    .Where(logEvent => logEvent.Level == level)
-                    .Select(logEvent => $"{logEvent.Level}: {describe(logEvent)}"));
+            var allLogs = string.Join(Environment.NewLine, sink.LogEvents
+                .Where(logEvent => logEvent.Level == level)
+                .Select(logEvent => $"{logEvent.Level}: {describe(logEvent)}"));
 
-                throw new LogAssertionException(
-                    $"Expected log with level {level} and {expectation}" +
-                    $"{(expectedException is not null ? " containing an equivalent exception" : string.Empty)}," +
-                    $" but none was found. All logs at this level:{Environment.NewLine}{allLogs}");
-            }
+            matching.Should().HaveCountGreaterThanOrEqualTo(nthItem, "{0}",
+                $"Expected log with level {level} and {expectation}" +
+                $"{(expectedException is not null ? " containing an equivalent exception" : string.Empty)}," +
+                $" but none was found. All logs at this level:{Environment.NewLine}{allLogs}");
 
             return new LogEventAssertion(description, matching[nthItem - 1]);
         }

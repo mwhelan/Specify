@@ -8,26 +8,18 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
     public abstract class MockingContainerSetTestsFor<T> : ContainerSpecsTestsFor<T>
         where T : IContainer
     {
-        private T SUT;
-
-        [Before(Test)]
-        public void SetUp()
-        {
-            SUT = CreateSut();
-        }
-
         [Test]
         public void Set_should_register_service_by_type()
         {
-            SUT.Set<IDependency1, Dependency1>();
-            SUT.CanResolve<IDependency1>().Should().BeTrue();
+            SystemUnderTest().Set<IDependency1, Dependency1>();
+            SystemUnderTest().CanResolve<IDependency1>().Should().BeTrue();
         }
 
         [Test]
         public void Set_should_register_singleton_lifetime()
         {
-            SUT.Set<IDependency2, Dependency2>();
-            SUT.Get<IDependency2>().Should().BeSameAs(SUT.Get<IDependency2>());
+            SystemUnderTest().Set<IDependency2, Dependency2>();
+            SystemUnderTest().Get<IDependency2>().Should().BeSameAs(SystemUnderTest().Get<IDependency2>());
         }
     }
 

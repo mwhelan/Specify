@@ -140,6 +140,7 @@ namespace Specify.IntegrationTests.ContainerFors
         }
 
         [Test]
+        [NotInParallel]
         public void SetType_should_throw_if_SUT_is_set()
         {
             SUT = CreateSut<ConcreteObjectWithMultipleConstructors>();
@@ -151,6 +152,7 @@ namespace Specify.IntegrationTests.ContainerFors
         }
 
         [Test]
+        [NotInParallel]
         public void SetService_should_throw_if_SUT_is_set()
         {
             SUT = CreateSut<ConcreteObjectWithMultipleConstructors>();
@@ -162,6 +164,7 @@ namespace Specify.IntegrationTests.ContainerFors
         }
 
         [Test]
+        [NotInParallel]
         public void SetInstance_should_throw_if_SUT_is_set()
         {
             SUT = CreateSut<ConcreteObjectWithMultipleConstructors>();

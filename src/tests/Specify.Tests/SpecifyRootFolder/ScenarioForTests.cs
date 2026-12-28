@@ -20,7 +20,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void specify_steps_should_wrap_standard_BDDfy_conventions()
+        public void should_wrap_standard_BDDfy_conventions_in_its_steps()
         {
             SUT.BDDfy();
 
@@ -65,14 +65,14 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void Container_RegisterType_should_call_container_to_register_type_if_SUT_not_set()
+        public void Container_SetType_should_call_container_to_register_type_if_SUT_not_set()
         {
             SUT.Container.Set<ConcreteObjectWithNoConstructor>();
             SUT.Container.SourceContainer.Received<IContainer>().Set<ConcreteObjectWithNoConstructor>();
         }
 
         [Test]
-        public void Container_RegisterType_should_throw_if_SUT_is_set()
+        public void Container_SetType_should_throw_if_SUT_is_set()
         {
             var result = SUT.SUT;
             Action register = () => SUT.Container.Set<ConcreteObjectWithNoConstructor>();
@@ -82,7 +82,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void Container_RegisterInstance_should_call_container_to_register_instance_if_SUT_not_set()
+        public void Container_SetInstance_should_call_container_to_register_instance_if_SUT_not_set()
         {
             var instance = new ConcreteObjectWithNoConstructor();
 
@@ -92,7 +92,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void Container_RegisterInstance_should_throw_if_SUT_is_set()
+        public void Container_SetInstance_should_throw_if_SUT_is_set()
         {
             var result = SUT.SUT;
             Action register = () => SUT.Container.Set(new ConcreteObjectWithNoConstructor());

@@ -58,6 +58,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
+        [NotInParallel]
         public void SetType_should_throw_if_SUT_is_set()
         {
             SUT = new ContainerFor<ConcreteObjectWithMultipleConstructors>(_sourceContainer);
@@ -77,6 +78,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
+        [NotInParallel]
         public void SetService_should_throw_if_SUT_is_set()
         {
             SUT = new ContainerFor<ConcreteObjectWithMultipleConstructors>(_sourceContainer);
@@ -99,6 +101,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
+        [NotInParallel]
         public void SetInstance_should_throw_if_SUT_is_set()
         {
             SUT = new ContainerFor<ConcreteObjectWithMultipleConstructors>(_sourceContainer);

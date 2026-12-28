@@ -12,16 +12,26 @@ namespace Specify.IntegrationTests.Containers
 
         protected abstract T CreateSut();
 
+        [Before(Test)]
+        public void SetUp()
+        {
+            SUT = CreateSut();
+        }
+
         [Test]
         [NotInParallel]
         public void should_reset_SUT_for_every_example()
         {
-            SUT = CreateSut();
             var scenario = new ExampleScenario();
             scenario.SetContainer(SUT);
             var engine = new BddfyTestEngine();
             Action action = () => engine.Execute(scenario);
             action.Should().NotThrow();
+        }
+
+        protected T SystemUnderTest()
+        {
+            return SUT;
         }
     }
 

@@ -8,15 +8,15 @@ namespace Specify.IntegrationTests.Mocks
     {
         private IMockFactory SUT;
 
-        protected IMockFactory CreateSut()
+        [Before(Test)]
+        public void SetUp()
         {
-            return new T();
+            SUT = new T();
         }
 
         [Test]
         public void should_mock_interfaces()
         {
-            SUT = CreateSut();
             var result = SUT.CreateMock(typeof (IDependency1));
 
             result.Should().NotBeNull();
@@ -26,11 +26,15 @@ namespace Specify.IntegrationTests.Mocks
         [Test]
         public void should_mock_concrete()
         {
-            SUT = CreateSut();
             var result = SUT.CreateMock(typeof(Dependency1));
 
             result.Should().NotBeNull();
             result.Should().BeAssignableTo<Dependency1>();
+        }
+
+        protected IMockFactory SystemUnderTest()
+        {
+            return SUT;
         }
     }
 }

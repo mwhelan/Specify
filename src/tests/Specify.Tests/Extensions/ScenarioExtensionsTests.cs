@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Specify.Tests.Stubs;
 
-namespace Specify.Tests.SpecifyRootFolder
+namespace Specify.Tests.Extensions
 {
     public class ScenarioExtensionsTests
     {
