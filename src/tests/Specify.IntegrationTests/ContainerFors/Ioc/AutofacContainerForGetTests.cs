@@ -1,6 +1,5 @@
 ﻿using System;
 using Autofac;
-using Specify.Autofac;
 using Specify.IntegrationTests.Containers;
 using Specify.Mocks;
 using Specify.Tests.Stubs;

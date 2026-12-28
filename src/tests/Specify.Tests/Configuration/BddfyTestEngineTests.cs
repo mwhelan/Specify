@@ -5,7 +5,6 @@ using Specify.Configuration;
 using Specify.Tests.Stubs;
 using TestStack.BDDfy;
 using TestStack.BDDfy.Configuration;
-using TestStack.BDDfy.Reporters;
 
 namespace Specify.Tests.Configuration
 {

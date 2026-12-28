@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using NSubstitute;
 using AwesomeAssertions;
 using Specify.Configuration;
 using Specify.Tests.Stubs;

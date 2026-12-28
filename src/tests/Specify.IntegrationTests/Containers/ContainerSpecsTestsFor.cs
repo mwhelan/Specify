@@ -1,7 +1,6 @@
 using System;
 using AwesomeAssertions;
 using Specify.Configuration;
-using Specify.Exceptions;
 using Specify.Tests.Stubs;
 using TestStack.BDDfy;
 

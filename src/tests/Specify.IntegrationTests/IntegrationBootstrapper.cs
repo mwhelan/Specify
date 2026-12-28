@@ -1,5 +1,4 @@
 ﻿using System;
-using DryIoc;
 using Specify.Configuration;
 using Specify.Configuration.Scanners;
 using Specify.Mocks;
@@ -15,10 +14,6 @@ namespace Specify.IntegrationTests
             HtmlReport.ReportDescription = "Unit Specs";
             HtmlReport.OutputFileName = "ApiTemplate-UnitSpecs.html";
             Configurator.BatchProcessors.HtmlReport.Disable();
-        }
-
-        public override void ConfigureContainer(Container container)
-        {
         }
     }
 

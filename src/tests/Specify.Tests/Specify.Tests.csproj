@@ -18,7 +18,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Autofac" />
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="FakeItEasy" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />

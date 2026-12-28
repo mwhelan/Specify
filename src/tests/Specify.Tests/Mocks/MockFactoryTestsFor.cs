@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Reflection;
 using NSubstitute;
 using AwesomeAssertions;
 using Specify.Mocks;
@@ -10,7 +9,6 @@ namespace Specify.Tests.Mocks
     public abstract class MockFactoryTestsFor<T> where T : IMockFactory, new()
     {
         protected abstract string AssemblyName { get; }
-        protected abstract string TypeName { get; }
 
         protected abstract IMockFactory CreateSut(IFileSystem fileSystem);
 

@@ -1,5 +1,4 @@
-﻿using DryIoc;
-using Specify.Containers;
+﻿using Specify.Containers;
 using Specify.Mocks;
 using Specify.Tests.Stubs;
 
