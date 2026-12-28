@@ -1,8 +1,7 @@
 using System;
 using System.Linq;
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Autofac;
 using Specify.Configuration.Scanners;
 using Specify.Mocks;
@@ -18,20 +17,20 @@ namespace Specify.Tests.Configuration.Scanners
         };
 
         [Test]
-        public void specify_without_plugin_should_return_SpecifyConfigurationScanner()
+        public void should_return_SpecifyConfigurationScanner_without_a_plugin()
         {
             var result = SelectScanner(_scannerTypes.Take(1).ToArray());
-            result.ShouldBeOfType<SpecifyConfigScanner>();
+            result.Should().BeOfType<SpecifyConfigScanner>();
         }
 
         [Test]
-        public void specify_with_plugin_should_return_plugin_ConfigurationScanner()
+        public void should_return_the_plugin_ConfigurationScanner_with_a_plugin()
         {
             var result = SelectScanner(_scannerTypes);
-            result.ShouldBeOfType<SpecifyAutofacConfigScanner>();
+            result.Should().BeOfType<SpecifyAutofacConfigScanner>();
         }
 
-        public IConfigScanner SelectScanner(Type[] types)
+        private static IConfigScanner SelectScanner(Type[] types)
         {
             var fileSystem = Substitute.For<IFileSystem>();
             fileSystem.GetAllTypesFromAppDomain().Returns(types);

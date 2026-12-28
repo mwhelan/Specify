@@ -1,42 +1,23 @@
 #nullable enable
-namespace Specify.Tests.Logging;
-
-using System;
 using AwesomeAssertions;
 using Serilog.Events;
 
-/// <summary>
-/// Fluent assertions over a single matched log event.
-/// </summary>
-public sealed class LogEventAssertion(string description, LogEvent subject)
+namespace Specify.Tests.Logging
 {
-    public LogEvent Subject { get; } = subject;
-
-    public LogEventAssertion And => this;
-
-    public LogEventAssertion WithScalarProperty<T>(string propertyName, T expectedValue)
+    public sealed class LogEventAssertion(string description, LogEvent subject)
     {
-        if (!TryGetPropertyValue(propertyName, out var actual))
+        public LogEvent Subject { get; } = subject;
+
+        public LogEventAssertion And => this;
+
+        public LogEventAssertion WithScalarProperty<T>(string propertyName, T expectedValue)
         {
-            throw new LogAssertionException(
+            Subject.Properties.Should().ContainKey(propertyName, "{0}",
                 $"Expected log '{description}' to have property '{propertyName}', but it was not found.");
+
+            var actual = Subject.Properties[propertyName].ToString().Trim('"');
+            actual.Should().Be(expectedValue!.ToString());
+            return this;
         }
-
-        actual.Should().Be(expectedValue!.ToString());
-        return this;
-    }
-
-    private bool TryGetPropertyValue(string propertyName, out string propertyValue)
-    {
-        if (Subject.Properties.TryGetValue(propertyName, out var value))
-        {
-            propertyValue = value.ToString().Trim('"');
-            return true;
-        }
-
-        propertyValue = string.Empty;
-        return false;
     }
 }
-
-public sealed class LogAssertionException(string message) : Exception(message);

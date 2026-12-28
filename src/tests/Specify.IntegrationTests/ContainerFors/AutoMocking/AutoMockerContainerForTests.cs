@@ -2,7 +2,9 @@ using Specify.Mocks;
 
 namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 {
-    public class AutoMockerContainerForGetTests : ContainerForGetTestsBase
+    [NotInParallel]
+    [InheritsTests]
+    public class AutoMockerContainerForGetTests : ContainerForGetTests
     {
         protected override ContainerFor<T> CreateSut<T>()
         {
@@ -10,7 +12,9 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         }
     }
 
-    public class AutoMockerContainerForSetTests : ContainerForSetTestsBase
+    [NotInParallel]
+    [InheritsTests]
+    public class AutoMockerContainerForSetTests : ContainerForSetTests
     {
         protected override ContainerFor<T> CreateSut<T>()
         {

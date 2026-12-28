@@ -1,26 +1,37 @@
 using System;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Configuration;
-using Specify.Exceptions;
 using Specify.Tests.Stubs;
 using TestStack.BDDfy;
 
 namespace Specify.IntegrationTests.Containers
 {
-    public abstract class ContainerSpecsFor<T> where T : IContainer
+    public abstract class ContainerSpecsTestsFor<T> where T : IContainer
     {
+        private T SUT;
+
         protected abstract T CreateSut();
 
-        [Test]
-        public void Should_reset_SUT_for_every_example()
+        [Before(Test)]
+        public void SetUp()
         {
-            var container = CreateSut();
+            SUT = CreateSut();
+        }
+
+        [Test]
+        [NotInParallel]
+        public void should_reset_SUT_for_every_example()
+        {
             var scenario = new ExampleScenario();
-            scenario.SetContainer(container);
+            scenario.SetContainer(SUT);
             var engine = new BddfyTestEngine();
             Action action = () => engine.Execute(scenario);
-            action.ShouldNotThrow();
+            action.Should().NotThrow();
+        }
+
+        protected T SystemUnderTest()
+        {
+            return SUT;
         }
     }
 
@@ -51,7 +62,7 @@ namespace Specify.IntegrationTests.Containers
 
         public void ThenItShouldBe_(int result)
         {
-            _result.ShouldBe(result);
+            _result.Should().Be(result);
         }
     }
 }

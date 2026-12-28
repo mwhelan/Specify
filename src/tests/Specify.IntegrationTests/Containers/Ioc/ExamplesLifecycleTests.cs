@@ -1,9 +1,8 @@
 ﻿using System;
-using System.Text.RegularExpressions;
+using System.Linq;
 using Autofac;
 using DryIoc;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Autofac;
 using Specify.Configuration;
 using Specify.Configuration.StepScanners;
@@ -15,9 +14,10 @@ using TestStack.BDDfy.Configuration;
 
 namespace Specify.IntegrationTests.Containers.Ioc
 {
-    public class AutofacExamplesLifecycleTests : ExamplesLifecycle<AutofacContainer>
+    [InheritsTests]
+    public class AutofacExamplesLifecycleTests : ExamplesLifecycleTestsFor<AutofacContainer>
     {
-        protected override AutofacContainer CreateSut()
+        protected override AutofacContainer CreateContainer()
         {
             Action<ContainerBuilder> registrations = builder =>
             {
@@ -29,9 +29,10 @@ namespace Specify.IntegrationTests.Containers.Ioc
             return ContainerFactory.CreateAutofacContainer<NullMockFactory>(registrations);
         }
     }
-    public class DryExamplesLifecycleTests : ExamplesLifecycle<DryContainer>
+    [InheritsTests]
+    public class DryExamplesLifecycleTests : ExamplesLifecycleTestsFor<DryContainer>
     {
-        protected override DryContainer CreateSut()
+        protected override DryContainer CreateContainer()
         {
             Action<Container> registrations = container =>
             {
@@ -43,49 +44,58 @@ namespace Specify.IntegrationTests.Containers.Ioc
             return ContainerFactory.CreateDryContainer<NullMockFactory>(registrations);
         }
     }
-    public abstract class ExamplesLifecycle<T> where T : IContainer
+    [NotInParallel]
+    public abstract class ExamplesLifecycleTestsFor<T> where T : IContainer
     {
-        protected abstract T CreateSut();
-        private UnitScenarioWithAllSupportedStepsInRandomOrderWithExamples _scenario;
+        private UnitScenarioWithAllSupportedStepsInRandomOrderWithExamples SUT;
 
-        public IContainer SUT { get; set; }
+        protected abstract T CreateContainer();
+
+        [Before(Test)]
+        public void SetUp()
+        {
+            var container = CreateContainer();
+            SUT = container.Get<UnitScenarioWithAllSupportedStepsInRandomOrderWithExamples>();
+            SUT.SetContainer(container);
+        }
 
         [Test]
-        public void specify_steps_should_wrap_standard_BDDfy_conventions_with_examples()
+        public void should_wrap_standard_BDDfy_conventions_in_its_steps_with_examples()
         {
             Configurator.Scanners.ExecutableAttributeScanner.Disable();
             Configurator.Scanners.Add(() => new SpecifyExecutableAttributeStepScanner());
 
-            SUT = CreateSut();
-            _scenario = SUT.Get<UnitScenarioWithAllSupportedStepsInRandomOrderWithExamples>();
-            _scenario.SetContainer(SUT);
+            SUT
+                .WithExamples(SUT.Examples)
+                .BDDfy(SUT.Title);
 
-            _scenario
-                .WithExamples(_scenario.Examples)
-                .BDDfy(_scenario.Title);
-
-            _scenario.Steps[0].ShouldBe("Constructor");
-
-            for (int i = 0; i < _scenario.Examples.Count; i++)
-            {
-                _scenario.Steps[(i * 14) + 1].ShouldBe($"Begin test case {i + 1}");             // Specify begin test case method
-                _scenario.Steps[(i * 14) + 2].ShouldBe("Action ExampleLifecycleAction1 - Before");
-                _scenario.Steps[(i * 14) + 3].ShouldBe("Action ExampleLifecycleAction2 - Before");
-                _scenario.Steps[(i * 14) + 4].ShouldBe("Setup");
-                _scenario.Steps[(i * 14) + 5].ShouldBe("EstablishContext");
-                _scenario.Steps[(i * 14) + 6].ShouldBe("GivenSomePrecondition");
-                _scenario.Steps[(i * 14) + 7].ShouldBe("AndGivenSomeOtherPrecondition");
-                _scenario.Steps[(i * 14) + 8].ShouldBe("WhenAction");
-                _scenario.Steps[(i * 14) + 9].ShouldBe("AndWhenAnotherAction");
-                _scenario.Steps[(i * 14) + 10].ShouldBe("ThenAnExpectation");
-                _scenario.Steps[(i * 14) + 11].ShouldBe("AndThenAnotherExpectation");
-                _scenario.Steps[(i * 14) + 12].ShouldBe("TearDown");
-               // _scenario.Steps[(i *15) + 13].ShouldBe("EndTestCase");              // Specify end test case method
-                _scenario.Steps[(i * 14) + 13].ShouldBe("Action ExampleLifecycleAction2 - After");
-                _scenario.Steps[(i * 14) + 14].ShouldBe("Action ExampleLifecycleAction1 - After");
-            }
+            var expected = Enumerable.Range(1, SUT.Examples.Count)
+                .SelectMany(StepsOfTestCase)
+                .Prepend("Constructor")
+                .ToList();
+            SUT.Steps.Take(expected.Count).Should().Equal(expected);
         }
 
+        private static string[] StepsOfTestCase(int testCaseNumber)
+        {
+            return new[]
+            {
+                $"Begin test case {testCaseNumber}",
+                "Action ExampleLifecycleAction1 - Before",
+                "Action ExampleLifecycleAction2 - Before",
+                "Setup",
+                "EstablishContext",
+                "GivenSomePrecondition",
+                "AndGivenSomeOtherPrecondition",
+                "WhenAction",
+                "AndWhenAnotherAction",
+                "ThenAnExpectation",
+                "AndThenAnotherExpectation",
+                "TearDown",
+                "Action ExampleLifecycleAction2 - After",
+                "Action ExampleLifecycleAction1 - After"
+            };
+        }
     }
     class ExampleLifecycleAction1 : ExampleLifecycleAction
     {

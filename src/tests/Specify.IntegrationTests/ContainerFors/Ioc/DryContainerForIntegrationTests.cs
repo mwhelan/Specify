@@ -1,11 +1,11 @@
-﻿using DryIoc;
-using Specify.Containers;
+﻿using Specify.Containers;
 using Specify.Mocks;
 using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.ContainerFors.Ioc
 {
-    public class DryContainerForGetTests : ContainerForGetTestsBase
+    [InheritsTests]
+    public class DryContainerForGetTests : ContainerForGetTests
     {
         protected override ContainerFor<T> CreateSut<T>()
         {
@@ -21,7 +21,8 @@ namespace Specify.IntegrationTests.ContainerFors.Ioc
         }
     }
 
-    public class DryContainerForSetTests : ContainerForSetTestsBase
+    [InheritsTests]
+    public class DryContainerForSetTests : ContainerForSetTests
     {
         protected override ContainerFor<T> CreateSut<T>()
         {

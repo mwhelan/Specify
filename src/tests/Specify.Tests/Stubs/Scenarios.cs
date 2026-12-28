@@ -1,5 +1,5 @@
 ﻿using NSubstitute;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Stories;
 using TestStack.BDDfy;
 
@@ -83,12 +83,12 @@ namespace Specify.Tests.Stubs
 
         public void GivenStepWith__FirstExample__PassedAsParameter(int firstExample)
         {
-            firstExample.ShouldBeOneOf(1, 2);
+            firstExample.Should().BeOneOf(1, 2);
         }
 
         public void GivenStepWith__SecondExample__AccessedViaProperty()
         {
-            SecondExample.ShouldBeOneOf("foo", "bar");
+            SecondExample.Should().BeOneOf("foo", "bar");
         }
     }
 

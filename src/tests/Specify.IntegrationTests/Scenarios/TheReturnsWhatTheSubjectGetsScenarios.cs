@@ -1,20 +1,21 @@
 using NSubstitute;
-using NUnit.Framework;
-using Shouldly;
+using AwesomeAssertions;
 using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Scenarios
 {
-    public abstract class NUnitScenarioFor<TSut> : ScenarioFor<TSut> where TSut : class
+    [NotInParallel]
+    public abstract class ScenarioTestsFor<TSut> : ScenarioFor<TSut> where TSut : class
     {
         [Test]
-        public override void Specify()
+        public void should_pass_every_step_of_the_scenario()
         {
-            base.Specify();
+            Specify();
         }
     }
 
-    public class SubstituteForInterfaceDependency : NUnitScenarioFor<FooSubject>
+    [InheritsTests]
+    public class SubstituteForInterfaceDependencyTests : ScenarioTestsFor<FooSubject>
     {
         private string _result;
 
@@ -30,11 +31,12 @@ namespace Specify.IntegrationTests.Scenarios
 
         public void Then_the_configured_value_is_returned()
         {
-            _result.ShouldBe("Bar");
+            _result.Should().Be("Bar");
         }
     }
 
-    public class SubstituteForClassDependency : NUnitScenarioFor<FooSubject>
+    [InheritsTests]
+    public class SubstituteForClassDependencyTests : ScenarioTestsFor<FooSubject>
     {
         private string _result;
 
@@ -50,11 +52,12 @@ namespace Specify.IntegrationTests.Scenarios
 
         public void Then_the_configured_value_is_returned()
         {
-            _result.ShouldBe("Bar");
+            _result.Should().Be("Bar");
         }
     }
 
-    public class SubstituteForConstructorClassDependency : NUnitScenarioFor<SubjectWithConstructorFoo>
+    [InheritsTests]
+    public class SubstituteForConstructorClassDependencyTests : ScenarioTestsFor<SubjectWithConstructorFoo>
     {
         private string _result;
 
@@ -70,7 +73,7 @@ namespace Specify.IntegrationTests.Scenarios
 
         public void Then_the_stubbed_value_is_returned()
         {
-            _result.ShouldBe("Bar");
+            _result.Should().Be("Bar");
         }
     }
 }
