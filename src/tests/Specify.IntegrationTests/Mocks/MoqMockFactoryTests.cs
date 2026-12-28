@@ -8,11 +8,13 @@ namespace Specify.IntegrationTests.Mocks
     [InheritsTests]
     public class MoqMockFactoryTests : MockFactoryTestsFor<MoqMockFactory>
     {
+        private IMockFactory SUT;
+
         [Test]
         public void should_return_mock()
         {
-            var sut = CreateSut();
-            var mock = (IDependency1)sut.CreateMock(typeof(IDependency1));
+            SUT = CreateSut();
+            var mock = (IDependency1)SUT.CreateMock(typeof(IDependency1));
             Mock.Get(mock).Setup(x => x.Value).Returns(11);
 
             var result = new ConcreteObjectWithOneInterfaceConstructor(mock).Dependency1.Value;

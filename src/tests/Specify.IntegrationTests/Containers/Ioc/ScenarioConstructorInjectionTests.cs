@@ -10,40 +10,39 @@ using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Containers.Ioc
 {
-    public abstract class ScenarioConstructorInjectionTests<T> where T : IContainer
+    public abstract class ScenarioConstructorInjectionTestsFor<T> where T : IContainer
     {
-        protected abstract T CreateSut();
-        private ScenarioWithConstuctorParmeters _scenario;
+        private ScenarioWithConstuctorParmeters SUT;
 
-        public IContainer SUT { get; set; }
+        protected abstract T CreateContainer();
 
         [Before(Test)]
         public void SetUp()
         {
-            SUT = CreateSut();
-            _scenario = SUT.Get<ScenarioWithConstuctorParmeters>();
-            _scenario.SetContainer(SUT);
-            _scenario.BeginTestCase();
+            var container = CreateContainer();
+            SUT = container.Get<ScenarioWithConstuctorParmeters>();
+            SUT.SetContainer(container);
+            SUT.BeginTestCase();
         }
 
         [Test]
-        public void DependencyIsInjected()
+        public void should_inject_the_dependencies()
         {
-            _scenario.Dependency1.Should().NotBeNull();
-            _scenario.Dependency2.Should().NotBeNull();
+            SUT.Dependency1.Should().NotBeNull();
+            SUT.Dependency2.Should().NotBeNull();
         }
 
         [Test]
-        public void DependencyIsSharedOnAPerTestBasis()
+        public void should_share_a_dependency_on_a_per_test_basis()
         {
-            _scenario.Dependency1.Should().BeSameAs(_scenario.SUT.Dependency1);
+            SUT.Dependency1.Should().BeSameAs(SUT.SUT.Dependency1);
         }
     }
 
     [InheritsTests]
-    public class AutofacScenarioConstructorInjectionTests : ScenarioConstructorInjectionTests<AutofacContainer>
+    public class AutofacScenarioConstructorInjectionTests : ScenarioConstructorInjectionTestsFor<AutofacContainer>
     {
-        protected override AutofacContainer CreateSut()
+        protected override AutofacContainer CreateContainer()
         {
             Action<ContainerBuilder> registrations = builder =>
             {
@@ -58,9 +57,9 @@ namespace Specify.IntegrationTests.Containers.Ioc
     }
 
     [InheritsTests]
-    public class DryScenarioConstructorInjectionTests : ScenarioConstructorInjectionTests<DryContainer>
+    public class DryScenarioConstructorInjectionTests : ScenarioConstructorInjectionTestsFor<DryContainer>
     {
-        protected override DryContainer CreateSut()
+        protected override DryContainer CreateContainer()
         {
             Action<Container> registrations = container =>
             {

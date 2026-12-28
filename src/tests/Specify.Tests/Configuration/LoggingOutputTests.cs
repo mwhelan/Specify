@@ -10,17 +10,13 @@ using TestStack.BDDfy;
 
 namespace Specify.Tests.Configuration
 {
-    /// <summary>
-    /// Pins the text Specify writes to its log, so that a change to how Specify logs can be shown not to
-    /// change what it logs. These tests assert on the rendered text, the level and the exception.
-    /// </summary>
     [NotInParallel]
     public class LoggingOutputTests
     {
-        private const string BootstrapperCategory = "Specify.Configuration.BootstrapperBase";
+        private const string _bootstrapperCategory = "Specify.Configuration.BootstrapperBase";
 
         [Test]
-        public void scenario_logging_writes_the_scenario_line_and_the_step_line_for_a_passing_step()
+        public void should_write_the_scenario_line_and_the_step_line_for_a_passing_step()
         {
             using var capture = LogCapture.Start();
             capture.ConnectToGateway();
@@ -39,7 +35,7 @@ namespace Specify.Tests.Configuration
         }
 
         [Test]
-        public void scenario_logging_writes_an_error_with_the_exception_for_a_failing_step()
+        public void should_write_an_error_with_the_exception_for_a_failing_step()
         {
             using var capture = LogCapture.Start();
             capture.ConnectToGateway();
@@ -62,7 +58,7 @@ namespace Specify.Tests.Configuration
         }
 
         [Test]
-        public void running_a_scenario_with_logging_enabled_writes_scenario_and_step_lines()
+        public void should_write_scenario_and_step_lines_when_a_scenario_runs_with_logging_enabled()
         {
             using var bddfy = new BddfyConfigurationScope();
             using var capture = LogCapture.Start();
@@ -77,7 +73,7 @@ namespace Specify.Tests.Configuration
         }
 
         [Test]
-        public void running_a_scenario_with_logging_disabled_writes_no_scenario_or_step_lines()
+        public void should_write_no_scenario_or_step_lines_when_a_scenario_runs_with_logging_disabled()
         {
             using var bddfy = new BddfyConfigurationScope();
             using var capture = LogCapture.Start();
@@ -92,7 +88,7 @@ namespace Specify.Tests.Configuration
         }
 
         [Test]
-        public void initialising_a_bootstrapper_writes_the_start_up_lines()
+        public void should_write_the_start_up_lines_when_a_bootstrapper_is_initialised()
         {
             using var bddfy = new BddfyConfigurationScope();
             using var capture = LogCapture.Start();
@@ -103,23 +99,21 @@ namespace Specify.Tests.Configuration
 
             capture.Sink
                 .ShouldHaveDebug(new RenderedMessage("Added SpecifyStoryMetadataScanner to BDDfy pipeline."))
-                .WithScalarProperty("SourceContext", BootstrapperCategory);
+                .WithScalarProperty("SourceContext", _bootstrapperCategory);
             capture.Sink
-                .ShouldHaveDebug(new RenderedMessage("Bootstrapper: \"Specify.Tests.Logging.LoggingTestBootstrapper\""))
-                .WithScalarProperty("SourceContext", BootstrapperCategory);
+                .ShouldHaveDebug(new RenderedMessage("Bootstrapper: \"Specify.Tests.Stubs.LoggingTestBootstrapper\""))
+                .WithScalarProperty("SourceContext", _bootstrapperCategory);
             capture.Sink
                 .ShouldHaveDebug(new RenderedMessage("ApplicationContainer: \"Specify.Containers.DryContainer\""))
-                .WithScalarProperty("SourceContext", BootstrapperCategory);
+                .WithScalarProperty("SourceContext", _bootstrapperCategory);
             capture.Sink
                 .ShouldHaveDebug(new RenderedMessage("Logging Enabled = False."))
-                .WithScalarProperty("SourceContext", BootstrapperCategory);
+                .WithScalarProperty("SourceContext", _bootstrapperCategory);
         }
 
         [Test]
-        public void constructing_an_InterfaceResolutionException_writes_an_error_naming_the_type()
+        public void should_write_an_error_naming_the_type_when_an_InterfaceResolutionException_is_constructed()
         {
-            // The exception reads Specify's configuration while it builds its message, which starts Specify
-            // the first time. Start it before capturing so that start-up does not happen mid-test.
             Host.Configuration.Should().NotBeNull();
             using var capture = LogCapture.Start();
             capture.ConnectToGateway();

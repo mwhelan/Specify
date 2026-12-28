@@ -7,17 +7,19 @@ using TestStack.BDDfy;
 
 namespace Specify.IntegrationTests.Containers
 {
-    public abstract class ContainerSpecsFor<T> where T : IContainer
+    public abstract class ContainerSpecsTestsFor<T> where T : IContainer
     {
+        private T SUT;
+
         protected abstract T CreateSut();
 
         [Test]
         [NotInParallel]
-        public void Should_reset_SUT_for_every_example()
+        public void should_reset_SUT_for_every_example()
         {
-            var container = CreateSut();
+            SUT = CreateSut();
             var scenario = new ExampleScenario();
-            scenario.SetContainer(container);
+            scenario.SetContainer(SUT);
             var engine = new BddfyTestEngine();
             Action action = () => engine.Execute(scenario);
             action.Should().NotThrow();

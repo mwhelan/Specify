@@ -11,70 +11,76 @@ namespace Specify.Tests.Configuration
 {
     public class SpecifyStoryMetadataScannerTests
     {
-        private readonly SpecifyStoryMetadataScanner _sut = new SpecifyStoryMetadataScanner();
+        private SpecifyStoryMetadataScanner SUT;
         private StoryMetadata _result;
+
+        [Before(Test)]
+        public void SetUp()
+        {
+            SUT = new SpecifyStoryMetadataScanner();
+        }
 
         [Test]
         public void should_return_null_if_scanned_object_is_not_a_specification()
         {
-            _result = _sut.Scan(new ConcreteObjectWithMultipleConstructors(new Dependency1()));
+            _result = SUT.Scan(new ConcreteObjectWithMultipleConstructors(new Dependency1()));
             _result.Should().BeNull();
         }
 
         [Test]
-        public void Unit_Story_should_have_sut_for_title_and_custom_title_prefix()
+        public void should_have_SUT_for_title_and_custom_title_prefix_for_a_unit_story()
         {
-            _result = _sut.Scan(new StubUnitScenario());
+            _result = SUT.Scan(new StubUnitScenario());
             _result.Title.Should().Be("ConcreteObjectWithMultipleConstructors");
             _result.TitlePrefix.Should().Be("Specifications For: ");
         }
 
         [Test]
-        public void Unit_Story_should_be_able_to_customise_sut_title_for_report()
+        public void should_be_able_to_customise_SUT_title_for_report_for_a_unit_story()
         {
-            _result = _sut.Scan(new StubUnitScenarioWithCustomTitle());
+            _result = SUT.Scan(new StubUnitScenarioWithCustomTitle());
             var title = _result.Title;
             title.Should().Be("Custom title");
         }
 
         [Test]
-        public void Unit_Story_should_have_sut_for_story_type()
+        public void should_have_SUT_for_story_type_for_a_unit_story()
         {
-            _result = _sut.Scan(new StubUnitScenario());
+            _result = SUT.Scan(new StubUnitScenario());
             _result.Type.Should().Be(typeof(ConcreteObjectWithMultipleConstructors));
         }
 
         [Test]
-        public void User_Story_should_have_Humanized_story_class_name_as_title_if_no_title_specified()
+        public void should_have_humanized_story_class_name_as_title_for_a_user_story_if_no_title_specified()
         {
-            _result = _sut.Scan(new StubUserStoryScenario());
+            _result = SUT.Scan(new StubUserStoryScenario());
             _result.Title.Should().Be("Withdraw cash user story");
         }
 
         [Test]
-        public void Value_Story_should_have_specified_story_title()
+        public void should_have_specified_story_title_for_a_value_story()
         {
-            _result = _sut.Scan(new StubValueStoryScenario());
+            _result = SUT.Scan(new StubValueStoryScenario());
             _result.Title.Should().Be("Tic Tac Toe Story");
         }
 
         [Test]
-        public void User_Story_should_have_standard_title_prefix_if_none_specified()
+        public void should_have_standard_title_prefix_for_a_user_story_if_none_specified()
         {
-            _result = _sut.Scan(new StubUserStoryScenario());
+            _result = SUT.Scan(new StubUserStoryScenario());
             _result.TitlePrefix.Should().Be("Story: ");
         }
 
         [Test]
-        public void Value_Story_should_have_specified_title_prefix()
+        public void should_have_specified_title_prefix_for_a_value_story()
         {
-            _result = _sut.Scan(new StubValueStoryScenario());
+            _result = SUT.Scan(new StubValueStoryScenario());
             _result.TitlePrefix.Should().Be("User Story 1:");
         }
         [Test]
         public void should_use_story_attribute_if_present()
         {
-            _result = _sut.Scan(new StubUserStoryScenarioForWithStoryAttribute());
+            _result = SUT.Scan(new StubUserStoryScenarioForWithStoryAttribute());
             _result.Title.Should().Be("Title from attribute");
             _result.TitlePrefix.Should().Be("Title prefix from attribute");
             _result.Narrative1.Should().Be("As a programmer");
@@ -92,7 +98,7 @@ namespace Specify.Tests.Configuration
             fileReportModel.Stories.ToList().Count.Should().Be(2);
         }
 
-        private static FileReportModel CreateReportModelWithTwoStoriesThreeScenarios()
+        private FileReportModel CreateReportModelWithTwoStoriesThreeScenarios()
         {
             var stories = new List<Story>
             {
@@ -103,10 +109,10 @@ namespace Specify.Tests.Configuration
 
             return new FileReportModel(stories.ToReportModel());
         }
-        private static Story CreateBDDfyStory(IScenario scenario)
+        private Story CreateBDDfyStory(IScenario scenario)
         {
             var story = scenario.BDDfy();
-            var metadata = new SpecifyStoryMetadataScanner().Scan(scenario);
+            var metadata = SUT.Scan(scenario);
             return new Story(metadata, story.Scenarios.ToArray());
         }
     }

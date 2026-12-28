@@ -14,20 +14,22 @@ namespace Specify.Tests.Mocks
 
         protected abstract IMockFactory CreateSut(IFileSystem fileSystem);
 
+        private IMockFactory SUT;
+
         [Test]
         public void should_not_throw_FileNotFoundException_if_Mock_assembly_not_referenced()
         {
             var fileSystem = Substitute.For<IFileSystem>();
             fileSystem.Load(Arg.Any<string>()).Returns(x => { throw new FileNotFoundException(); });
-            Action create = () => CreateSut(fileSystem);
+            Action create = () => SUT = CreateSut(fileSystem);
             create.Should().NotThrow();
         }
 
         [Test]
         public void should_return_Name_of_mocking_framework()
         {
-            var sut = CreateSut(Substitute.For<IFileSystem>());
-            sut.MockProviderName.Should().Be(AssemblyName);
+            SUT = CreateSut(Substitute.For<IFileSystem>());
+            SUT.MockProviderName.Should().Be(AssemblyName);
         }
     }
 }

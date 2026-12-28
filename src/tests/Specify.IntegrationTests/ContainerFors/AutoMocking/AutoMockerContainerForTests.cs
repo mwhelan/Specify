@@ -4,7 +4,7 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 {
     [NotInParallel]
     [InheritsTests]
-    public class AutoMockerContainerForGetTests : ContainerForGetTestsBase
+    public class AutoMockerContainerForGetTests : ContainerForGetTests
     {
         protected override ContainerFor<T> CreateSut<T>()
         {
@@ -14,7 +14,7 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
     [NotInParallel]
     [InheritsTests]
-    public class AutoMockerContainerForSetTests : ContainerForSetTestsBase
+    public class AutoMockerContainerForSetTests : ContainerForSetTests
     {
         protected override ContainerFor<T> CreateSut<T>()
         {

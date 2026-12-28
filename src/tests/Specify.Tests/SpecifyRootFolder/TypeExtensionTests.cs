@@ -78,28 +78,13 @@ namespace Specify.Tests.SpecifyRootFolder
         {
             var array = new[] { "apples", "oranges", "pears" };
             var list = new List<int> { 1, 2, 3 };
-            IList<string> ilist = new List<string> { "apples", "oranges", "pears" };
-            IEnumerable<string> enumerable = Enumerable.Empty<string>();
+            var ilist = (IList<string>)new List<string> { "apples", "oranges", "pears" };
+            var enumerable = Enumerable.Empty<string>();
 
             array.GetType().IsCollection().Should().BeTrue();
             list.GetType().IsCollection().Should().BeTrue();
             ilist.GetType().IsCollection().Should().BeTrue();
             enumerable.GetType().IsCollection().Should().BeTrue();
         }
-
-        //[Test]
-        //public void GetTypeFromEnumerable_should_return_inner_type()
-        //{
-        //    var array = new[] { "apples", "oranges", "pears" };
-        //    var list = new List<int> { 1, 2, 3 };
-        //    IList<string> ilist = new List<string> { "apples", "oranges", "pears" };
-        //    IEnumerable<string> enumerable = Enumerable.Empty<string>();
-
-        //   // array.GetType().GetTypeFromEnumerable().Should().Be(typeof(string));
-        //    list.GetType().GetTypeFromEnumerable().Should().Be(typeof(int));
-        //    //ilist.GetType().GetTypeFromEnumerable().Should().Be(typeof(string));
-        //    //enumerable.GetType().GetTypeFromEnumerable().Should().Be(typeof(string));
-        //}
-
     }
 }

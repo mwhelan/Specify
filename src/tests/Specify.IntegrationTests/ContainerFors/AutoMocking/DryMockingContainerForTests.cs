@@ -5,7 +5,7 @@ using Specify.Mocks;
 namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 {
     [InheritsTests]
-    public abstract class DryMockingContainerForGetTests<TMockFactory> : ContainerForGetTestsBase
+    public abstract class DryMockingContainerForGetTestsFor<TMockFactory> : ContainerForGetTests
         where TMockFactory : IMockFactory
     {
         protected override ContainerFor<T> CreateSut<T>()
@@ -19,20 +19,20 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
     [InheritsTests]
     public class DryNSubstituteContainerForGetTests
-        : DryMockingContainerForGetTests<NSubstituteMockFactory> { }
+        : DryMockingContainerForGetTestsFor<NSubstituteMockFactory> { }
 
     [InheritsTests]
     public class DryMoqContainerForGetTests 
-        : DryMockingContainerForGetTests<MoqMockFactory> { }
+        : DryMockingContainerForGetTestsFor<MoqMockFactory> { }
 
     [InheritsTests]
     public class DryFakeItEasyContainerForGetTests
-        : DryMockingContainerForGetTests<FakeItEasyMockFactory> { }
+        : DryMockingContainerForGetTestsFor<FakeItEasyMockFactory> { }
 
 
 
     [InheritsTests]
-    public abstract class DryMockingContainerForSetTests<TMockFactory> : ContainerForSetTestsBase
+    public abstract class DryMockingContainerForSetTestsFor<TMockFactory> : ContainerForSetTests
         where TMockFactory : IMockFactory
     {
         protected override ContainerFor<T> CreateSut<T>()
@@ -46,16 +46,16 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
     [InheritsTests]
     public class DryNSubstituteContainerForSetTests
-        : DryMockingContainerForSetTests<NSubstituteMockFactory>
+        : DryMockingContainerForSetTestsFor<NSubstituteMockFactory>
     { }
 
     [InheritsTests]
     public class DryMoqContainerForSetTests
-        : DryMockingContainerForSetTests<MoqMockFactory>
+        : DryMockingContainerForSetTestsFor<MoqMockFactory>
     { }
 
     [InheritsTests]
     public class DryFakeItEasyContainerForSetTests
-        : DryMockingContainerForSetTests<FakeItEasyMockFactory>
+        : DryMockingContainerForSetTestsFor<FakeItEasyMockFactory>
     { }
 }

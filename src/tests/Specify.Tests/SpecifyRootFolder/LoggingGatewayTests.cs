@@ -16,15 +16,15 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void the_gateway_starts_with_the_null_logger_factory()
+        public void LoggerFactory_should_start_as_the_null_logger_factory()
         {
             LoggingGateway.LoggerFactory.Should().BeSameAs(NullLoggerFactory.Instance);
-            object logger = "Anything".Log();
+            var logger = "Anything".Log();
             logger.Should().BeSameAs(NullLogger.Instance);
         }
 
         [Test]
-        public void a_logger_for_an_object_uses_its_full_type_name_as_the_category()
+        public void Log_should_use_the_full_type_name_of_an_object_as_the_category()
         {
             var factory = Substitute.For<ILoggerFactory>();
             LoggingGateway.LoggerFactory = factory;
@@ -35,7 +35,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void a_logger_for_a_string_uses_the_string_as_the_category()
+        public void Log_should_use_a_string_as_the_category()
         {
             var factory = Substitute.For<ILoggerFactory>();
             LoggingGateway.LoggerFactory = factory;
@@ -46,7 +46,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void the_gateway_asks_the_factory_for_a_logger_on_every_call()
+        public void Log_should_ask_the_factory_for_a_logger_on_every_call()
         {
             var factory = Substitute.For<ILoggerFactory>();
             LoggingGateway.LoggerFactory = factory;
@@ -58,7 +58,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void a_failure_in_the_factory_is_not_wrapped()
+        public void Log_should_not_wrap_a_failure_in_the_factory()
         {
             var factory = Substitute.For<ILoggerFactory>();
             factory.CreateLogger(Arg.Any<string>()).Returns(_ => throw new InvalidOperationException("factory failed"));

@@ -4,50 +4,51 @@ using AwesomeAssertions;
 using Specify.Configuration;
 using Specify.Configuration.Scanners;
 using Specify.Mocks;
+using Specify.Tests.Stubs;
 
 namespace Specify.Tests.Configuration.Scanners
 {
     public class SpecifyConfigScannerTests
     {
+        private ConfigScanner SUT;
+
         [Test]
         public void should_return_SpecifyBootstrapper_if_no_implementations()
         {
-            var sut = CreateSut(new Type[] {});
-            var result = sut.GetConfiguration();
+            SUT = CreateSut(new Type[] {});
+            var result = SUT.GetConfiguration();
             result.Should().BeOfType<DefaultBootstrapper>();
         }
 
         [Test]
         public void should_not_return_abstract_class()
         {
-            var sut = CreateSut(new[] { typeof(BootstrapperBase) });
-            var result = sut.GetConfiguration();
+            SUT = CreateSut(new[] { typeof(BootstrapperBase) });
+            var result = SUT.GetConfiguration();
             result.Should().BeOfType<DefaultBootstrapper>();
         }
 
         [Test]
         public void should_not_return_interface()
         {
-            var sut = CreateSut(new[] { typeof(IBootstrapSpecify) });
-            var result = sut.GetConfiguration();
+            SUT = CreateSut(new[] { typeof(IBootstrapSpecify) });
+            var result = SUT.GetConfiguration();
             result.Should().BeOfType<DefaultBootstrapper>();
         }
 
         [Test]
         public void should_return_implementation_if_there_is_one()
         {
-            var sut = CreateSut(new [] { typeof (DefaultBootstrapper), typeof(TestBootstrapper) });
-            var result = sut.GetConfiguration();
-            result.Should().BeOfType<TestBootstrapper>();
+            SUT = CreateSut(new [] { typeof (DefaultBootstrapper), typeof(StubDefaultBootstrapper) });
+            var result = SUT.GetConfiguration();
+            result.Should().BeOfType<StubDefaultBootstrapper>();
         }
 
-        public ConfigScanner CreateSut(Type[] types)
+        private static ConfigScanner CreateSut(Type[] types)
         {
             var fileSystem = Substitute.For<IFileSystem>();
             fileSystem.GetAllTypesFromAppDomain().Returns(types);
             return new SpecifyConfigScanner(fileSystem);
         }
-
-        private class TestBootstrapper : DefaultBootstrapper{}
     }
 }

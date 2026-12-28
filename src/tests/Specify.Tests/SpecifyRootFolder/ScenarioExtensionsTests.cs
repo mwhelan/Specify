@@ -20,7 +20,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void UnitScenario_instance_should_return_true_if_UnitScenario()
+        public void IsUnitScenario_should_return_true_for_a_UnitScenario_instance()
         {
             new StubUnitScenario()
                 .IsUnitScenario()
@@ -28,7 +28,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void UnitScenario_type_should_return_true_if_UnitScenario()
+        public void IsUnitScenario_should_return_true_for_a_UnitScenario_type()
         {
             typeof(StubUnitScenario)
                 .IsUnitScenario()
@@ -36,7 +36,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void StoryScenario_instance_should_return_false_if_not_UnitScenario()
+        public void IsUnitScenario_should_return_false_for_a_StoryScenario_instance()
         {
             new StubUserStoryScenario()
                 .IsUnitScenario()
@@ -44,7 +44,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void StoryScenario_type_should_return_false_if_not_UnitScenario()
+        public void IsUnitScenario_should_return_false_for_a_StoryScenario_type()
         {
             typeof (StubUserStoryScenario)
                 .IsUnitScenario()
@@ -52,7 +52,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void NonScenario_type_should_return_false_if_not_UnitScenario()
+        public void IsUnitScenario_should_return_false_for_a_non_scenario_type()
         {
             typeof(Dependency1)
                 .IsUnitScenario()
@@ -60,7 +60,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void StoryScenario_instance_should_return_true_if_StoryScenario()
+        public void IsStoryScenario_should_return_true_for_a_StoryScenario_instance()
         {
             new StubUserStoryScenario()
                 .IsStoryScenario()
@@ -68,7 +68,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void StoryScenario_type_should_return_true_if_StoryScenario()
+        public void IsStoryScenario_should_return_true_for_a_StoryScenario_type()
         {
             new StubUserStoryScenario()
                 .IsStoryScenario()
@@ -76,7 +76,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void StoryScenario_instance_should_return_false_if_not_StoryScenario()
+        public void IsStoryScenario_should_return_false_for_a_UnitScenario_instance()
         {
             new StubUnitScenario()
                 .IsStoryScenario()
@@ -84,7 +84,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void StoryScenario_type_should_return_false_if__not_StoryScenario()
+        public void IsStoryScenario_should_return_false_for_a_UnitScenario_type()
         {
             typeof (StubUnitScenario)
                 .IsStoryScenario()
@@ -92,7 +92,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void NonScenario_type_should_return_false_if_not_StoryScenario()
+        public void IsStoryScenario_should_return_false_for_a_non_scenario_type()
         {
             typeof(Dependency1)
                 .IsStoryScenario()
@@ -100,7 +100,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void Nested_StoryScenario_instance_should_return_true_if_StoryScenario()
+        public void IsStoryScenario_should_return_true_for_a_nested_StoryScenario_instance()
         {
             new UserStoryScenarioWithAllSupportedStepsInRandomOrder()
                 .IsStoryScenario()
@@ -108,7 +108,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void Nested_StoryScenario_type_should_return_true_if_StoryScenario()
+        public void IsStoryScenario_should_return_true_for_a_nested_StoryScenario_type()
         {
             typeof(UserStoryScenarioWithAllSupportedStepsInRandomOrder)
                 .IsStoryScenario()

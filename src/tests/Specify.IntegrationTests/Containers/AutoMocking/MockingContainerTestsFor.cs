@@ -5,10 +5,10 @@ using Specify.Tests.Stubs;
 namespace Specify.IntegrationTests.Containers.AutoMocking
 {
     [InheritsTests]
-    public abstract class MockingContainerSetTestsFor<T> : ContainerSpecsFor<T>
+    public abstract class MockingContainerSetTestsFor<T> : ContainerSpecsTestsFor<T>
         where T : IContainer
     {
-        public T SUT { get; set; }
+        private T SUT;
 
         [Before(Test)]
         public void SetUp()
@@ -31,12 +31,12 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         }
     }
 
-    public abstract class MockingContainerGetTestsFor<T>// : ContainerSpecsFor<T> 
+    public abstract class MockingContainerGetTestsFor<T>
         where T : IContainer
     {
-        protected abstract T CreateSut();
+        private T SUT;
 
-        public T SUT { get; set; }
+        protected abstract T CreateSut();
 
         [Before(Test)]
         public void SetUp()

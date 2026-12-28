@@ -5,17 +5,17 @@ using Specify.Tests.Stubs;
 namespace Specify.IntegrationTests.Scenarios
 {
     [NotInParallel]
-    public abstract class TUnitScenarioFor<TSut> : ScenarioFor<TSut> where TSut : class
+    public abstract class ScenarioTestsFor<TSut> : ScenarioFor<TSut> where TSut : class
     {
         [Test]
-        public override void Specify()
+        public void should_pass_every_step_of_the_scenario()
         {
-            base.Specify();
+            Specify();
         }
     }
 
     [InheritsTests]
-    public class SubstituteForInterfaceDependency : TUnitScenarioFor<FooSubject>
+    public class SubstituteForInterfaceDependencyTests : ScenarioTestsFor<FooSubject>
     {
         private string _result;
 
@@ -36,7 +36,7 @@ namespace Specify.IntegrationTests.Scenarios
     }
 
     [InheritsTests]
-    public class SubstituteForClassDependency : TUnitScenarioFor<FooSubject>
+    public class SubstituteForClassDependencyTests : ScenarioTestsFor<FooSubject>
     {
         private string _result;
 
@@ -57,7 +57,7 @@ namespace Specify.IntegrationTests.Scenarios
     }
 
     [InheritsTests]
-    public class SubstituteForConstructorClassDependency : TUnitScenarioFor<SubjectWithConstructorFoo>
+    public class SubstituteForConstructorClassDependencyTests : ScenarioTestsFor<SubjectWithConstructorFoo>
     {
         private string _result;
 

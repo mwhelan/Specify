@@ -12,11 +12,13 @@ namespace Specify.IntegrationTests.Mocks
     [InheritsTests]
     public class FakeItEasyMockFactoryTests : MockFactoryTestsFor<FakeItEasyMockFactory>
     {
+        private IMockFactory SUT;
+
         [Test]
         public void should_return_fake()
         {
-            var sut = CreateSut();
-            var fake = (IDependency1)sut.CreateMock(typeof(IDependency1));
+            SUT = CreateSut();
+            var fake = (IDependency1)SUT.CreateMock(typeof(IDependency1));
 
             A.CallTo(() => fake.Value).Returns(11);
 

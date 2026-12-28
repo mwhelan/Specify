@@ -15,14 +15,11 @@ namespace Specify.Tests.SpecifyRootFolder
         [Before(Test)]
         public void StartSpecify()
         {
-            // The exceptions read Specify's configuration while they build their messages, which starts
-            // Specify the first time and gives the gateway the start-up bootstrapper's logger factory.
-            // Start it before each test connects its own factory.
             Host.Configuration.Should().NotBeNull();
         }
 
         [Test]
-        public void an_InterfaceResolutionException_logs_an_error_naming_the_type_as_its_message_does()
+        public void InterfaceResolutionException_should_log_an_error_naming_the_type_as_its_message_does()
         {
             using var capture = LogCapture.Start();
             LoggingGateway.LoggerFactory = capture.LoggerFactory;
@@ -37,7 +34,7 @@ namespace Specify.Tests.SpecifyRootFolder
         }
 
         [Test]
-        public void an_InterfaceRegistrationException_logs_an_error_naming_the_type_as_its_message_does()
+        public void InterfaceRegistrationException_should_log_an_error_naming_the_type_as_its_message_does()
         {
             using var capture = LogCapture.Start();
             LoggingGateway.LoggerFactory = capture.LoggerFactory;
@@ -51,8 +48,6 @@ namespace Specify.Tests.SpecifyRootFolder
             TextWithPlainValues(error.Subject).Should().Be(exception.Message);
         }
 
-        // Serilog's rendered text puts quotes round string values. The exception message does not, so
-        // compare against the template with each value written out plainly.
         private static string TextWithPlainValues(LogEvent logEvent)
         {
             return string.Concat(logEvent.MessageTemplate.Tokens.Select(token =>

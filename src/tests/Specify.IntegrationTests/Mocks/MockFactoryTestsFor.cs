@@ -6,7 +6,9 @@ namespace Specify.IntegrationTests.Mocks
 {
     public abstract class MockFactoryTestsFor<T> where T : IMockFactory, new()
     {
-        public IMockFactory CreateSut()
+        private IMockFactory SUT;
+
+        protected IMockFactory CreateSut()
         {
             return new T();
         }
@@ -14,8 +16,8 @@ namespace Specify.IntegrationTests.Mocks
         [Test]
         public void should_mock_interfaces()
         {
-            var sut = this.CreateSut();
-            var result = sut.CreateMock(typeof (IDependency1));
+            SUT = CreateSut();
+            var result = SUT.CreateMock(typeof (IDependency1));
 
             result.Should().NotBeNull();
             result.Should().BeAssignableTo<IDependency1>();
@@ -24,8 +26,8 @@ namespace Specify.IntegrationTests.Mocks
         [Test]
         public void should_mock_concrete()
         {
-            var sut = this.CreateSut();
-            var result = sut.CreateMock(typeof(Dependency1));
+            SUT = CreateSut();
+            var result = SUT.CreateMock(typeof(Dependency1));
 
             result.Should().NotBeNull();
             result.Should().BeAssignableTo<Dependency1>();

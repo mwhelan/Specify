@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Serilog;
 using Serilog.Sinks.InMemory;
 using Specify.Tests.Logging;
+using Specify.Tests.Stubs;
 using TestStack.BDDfy;
 
 namespace Specify.Tests.Configuration
@@ -11,29 +12,35 @@ namespace Specify.Tests.Configuration
     [NotInParallel]
     public class BootstrapperLoggingTests
     {
-        private const string BootstrapperCategory = "Specify.Configuration.BootstrapperBase";
+        private const string _bootstrapperCategory = "Specify.Configuration.BootstrapperBase";
 
-        [Test]
-        public void the_logger_factory_defaults_to_the_null_logger_factory()
+        private LoggingTestBootstrapper SUT;
+
+        [Before(Test)]
+        public void SetUp()
         {
-            var bootstrapper = new LoggingTestBootstrapper();
-
-            bootstrapper.LoggerFactory.Should().BeSameAs(NullLoggerFactory.Instance);
+            SUT = new LoggingTestBootstrapper();
         }
 
         [Test]
-        public void setting_the_logger_factory_to_null_restores_the_default()
+        public void LoggerFactory_should_default_to_the_null_logger_factory()
+        {
+            SUT.LoggerFactory.Should().BeSameAs(NullLoggerFactory.Instance);
+        }
+
+        [Test]
+        public void LoggerFactory_should_restore_the_default_when_set_to_null()
         {
             using var capture = LogCapture.Start();
-            var bootstrapper = new LoggingTestBootstrapper { LoggerFactory = capture.LoggerFactory };
+            SUT.LoggerFactory = capture.LoggerFactory;
 
-            bootstrapper.LoggerFactory = null;
+            SUT.LoggerFactory = null;
 
-            bootstrapper.LoggerFactory.Should().BeSameAs(NullLoggerFactory.Instance);
+            SUT.LoggerFactory.Should().BeSameAs(NullLoggerFactory.Instance);
         }
 
         [Test]
-        public void without_a_logger_factory_specify_runs_and_writes_nothing_anywhere()
+        public void InitializeSpecify_should_run_and_write_nothing_anywhere_without_a_logger_factory()
         {
             using var bddfy = new BddfyConfigurationScope();
             var globalSink = new InMemorySink();
@@ -41,11 +48,11 @@ namespace Specify.Tests.Configuration
             Log.Logger = new LoggerConfiguration().MinimumLevel.Verbose().WriteTo.Sink(globalSink).CreateLogger();
             try
             {
-                var bootstrapper = new LoggingTestBootstrapper { LoggingEnabled = true };
+                SUT.LoggingEnabled = true;
 
                 Action runSpecify = () =>
                 {
-                    bootstrapper.InitializeSpecify();
+                    SUT.InitializeSpecify();
                     new ScenarioWithOnePassingStep().BDDfy();
                 };
 
@@ -60,23 +67,23 @@ namespace Specify.Tests.Configuration
         }
 
         [Test]
-        public void initialising_writes_the_start_up_lines_to_the_logger_factory_at_debug_level()
+        public void InitializeSpecify_should_write_the_start_up_lines_to_the_logger_factory_at_debug_level()
         {
             using var bddfy = new BddfyConfigurationScope();
             using var capture = LogCapture.Start();
-            var bootstrapper = new LoggingTestBootstrapper { LoggerFactory = capture.LoggerFactory };
+            SUT.LoggerFactory = capture.LoggerFactory;
 
-            bootstrapper.InitializeSpecify();
+            SUT.InitializeSpecify();
 
             capture.Sink.ShouldHaveDebug("Bootstrapper: {Bootstrapper}")
-                .WithScalarProperty("SourceContext", BootstrapperCategory)
+                .WithScalarProperty("SourceContext", _bootstrapperCategory)
                 .WithScalarProperty("Bootstrapper", typeof(LoggingTestBootstrapper).FullName);
             capture.Sink.ShouldHaveDebug("ApplicationContainer: {ApplicationContainer}")
-                .WithScalarProperty("SourceContext", BootstrapperCategory);
+                .WithScalarProperty("SourceContext", _bootstrapperCategory);
             capture.Sink.ShouldHaveDebug("Added SpecifyStoryMetadataScanner to BDDfy pipeline.")
-                .WithScalarProperty("SourceContext", BootstrapperCategory);
+                .WithScalarProperty("SourceContext", _bootstrapperCategory);
             capture.Sink.ShouldHaveDebug("Logging Enabled = {LoggingEnabled}.")
-                .WithScalarProperty("SourceContext", BootstrapperCategory);
+                .WithScalarProperty("SourceContext", _bootstrapperCategory);
         }
     }
 }

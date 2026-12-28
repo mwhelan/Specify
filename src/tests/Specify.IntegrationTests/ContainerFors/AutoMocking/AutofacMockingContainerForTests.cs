@@ -4,7 +4,7 @@ using Specify.Mocks;
 namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 {
     [InheritsTests]
-    public abstract class AutofacMockingContainerForGetTests<TMockFactory> : ContainerForGetTestsBase
+    public abstract class AutofacMockingContainerForGetTestsFor<TMockFactory> : ContainerForGetTests
         where TMockFactory : IMockFactory
     {
         protected override ContainerFor<T> CreateSut<T>()
@@ -16,14 +16,14 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
 
     [InheritsTests]
     public class AutofacNSubstituteContainerForGetTests
-        : AutofacMockingContainerForGetTests<NSubstituteMockFactory> { }
+        : AutofacMockingContainerForGetTestsFor<NSubstituteMockFactory> { }
 
     [InheritsTests]
     public class AutofacMoqContainerForGetTests
-        : AutofacMockingContainerForGetTests<MoqMockFactory> { }
+        : AutofacMockingContainerForGetTestsFor<MoqMockFactory> { }
 
     [InheritsTests]
     public class AutofacFakeItEasyContainerForGetTests
-        : AutofacMockingContainerForGetTests<FakeItEasyMockFactory> { }
+        : AutofacMockingContainerForGetTestsFor<FakeItEasyMockFactory> { }
 
 }

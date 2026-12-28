@@ -7,12 +7,6 @@ using TestStack.BDDfy.Configuration;
 
 namespace Specify.Tests.Logging
 {
-    /// <summary>
-    /// BDDfy keeps its configuration in static state, and initialising a bootstrapper adds processors,
-    /// report writers and step scanners to it. BDDfy has no way to remove them, so this scope copies the
-    /// lists when it starts and puts them back when it is disposed. Without it, every bootstrapper a test
-    /// initialises would leave a scenario logging processor behind for the tests that follow.
-    /// </summary>
     internal sealed class BddfyConfigurationScope : IDisposable
     {
         private readonly List<(IList List, object[] Items)> _savedLists = new List<(IList, object[])>();

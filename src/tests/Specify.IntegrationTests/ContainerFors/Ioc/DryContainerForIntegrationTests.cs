@@ -6,7 +6,7 @@ using Specify.Tests.Stubs;
 namespace Specify.IntegrationTests.ContainerFors.Ioc
 {
     [InheritsTests]
-    public class DryContainerForGetTests : ContainerForGetTestsBase
+    public class DryContainerForGetTests : ContainerForGetTests
     {
         protected override ContainerFor<T> CreateSut<T>()
         {
@@ -23,7 +23,7 @@ namespace Specify.IntegrationTests.ContainerFors.Ioc
     }
 
     [InheritsTests]
-    public class DryContainerForSetTests : ContainerForSetTestsBase
+    public class DryContainerForSetTests : ContainerForSetTests
     {
         protected override ContainerFor<T> CreateSut<T>()
         {

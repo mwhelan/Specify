@@ -3,6 +3,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Serilog.Events;
 using Specify.Tests.Logging;
+using Specify.Tests.Stubs;
 using TestStack.BDDfy;
 
 namespace Specify.Tests.Configuration
@@ -10,14 +11,14 @@ namespace Specify.Tests.Configuration
     [NotInParallel]
     public class LoggingProcessorTests
     {
-        private const string ScenarioTemplate =
+        private const string _scenarioTemplate =
             "Scenario: {ScenarioTitle} Result: {ScenarioResult} Duration: {DurationMilliseconds} milliseconds.";
 
-        private const string StepTemplate =
+        private const string _stepTemplate =
             "Step: {StepTitle} Result: {StepResult} Duration: {DurationMilliseconds} milliseconds.";
 
         [Test]
-        public void a_passing_scenario_logs_one_information_entry_and_one_debug_entry_per_step()
+        public void should_log_one_information_entry_and_one_debug_entry_per_step_for_a_passing_scenario()
         {
             using var bddfy = new BddfyConfigurationScope();
             using var capture = LogCapture.Start();
@@ -30,22 +31,22 @@ namespace Specify.Tests.Configuration
 
             new ScenarioWithOnePassingStep().BDDfy("One passing step");
 
-            capture.Sink.ShouldHaveInformation(ScenarioTemplate)
+            capture.Sink.ShouldHaveInformation(_scenarioTemplate)
                 .WithScalarProperty("SourceContext", "Specify")
                 .WithScalarProperty("ScenarioTitle", "One passing step")
                 .WithScalarProperty("ScenarioResult", "Passed");
             capture.Sink.ShouldHaveCount(LogEventLevel.Information, 1);
 
-            capture.Sink.ShouldHaveDebug(StepTemplate)
+            capture.Sink.ShouldHaveDebug(_stepTemplate)
                 .WithScalarProperty("SourceContext", "Specify")
                 .WithScalarProperty("StepTitle", "Then it passes")
                 .WithScalarProperty("StepResult", "Passed");
-            capture.Sink.LogEvents.Where(logEvent => logEvent.MessageTemplate.Text == StepTemplate)
+            capture.Sink.LogEvents.Where(logEvent => logEvent.MessageTemplate.Text == _stepTemplate)
                 .Should().ContainSingle();
         }
 
         [Test]
-        public void a_failing_step_logs_an_error_that_carries_its_exception()
+        public void should_log_an_error_that_carries_its_exception_for_a_failing_step()
         {
             using var bddfy = new BddfyConfigurationScope();
             using var capture = LogCapture.Start();
@@ -66,7 +67,7 @@ namespace Specify.Tests.Configuration
         }
 
         [Test]
-        public void a_failing_step_whose_message_has_braces_logs_the_message_text_unchanged()
+        public void should_log_the_message_text_unchanged_for_a_failing_step_whose_message_has_braces()
         {
             using var bddfy = new BddfyConfigurationScope();
             using var capture = LogCapture.Start();
@@ -87,7 +88,7 @@ namespace Specify.Tests.Configuration
         }
 
         [Test]
-        public void with_logging_disabled_no_scenario_or_step_entries_are_logged()
+        public void should_log_no_scenario_or_step_entries_with_logging_disabled()
         {
             using var bddfy = new BddfyConfigurationScope();
             using var capture = LogCapture.Start();

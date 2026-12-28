@@ -8,7 +8,7 @@ using Specify.Tests.Stubs;
 namespace Specify.IntegrationTests.ContainerFors.Ioc
 {
     [InheritsTests]
-    public class AutofacContainerForGetTests : ContainerForGetTestsBase
+    public class AutofacContainerForGetTests : ContainerForGetTests
     {
         protected override ContainerFor<T> CreateSut<T>()
         {
