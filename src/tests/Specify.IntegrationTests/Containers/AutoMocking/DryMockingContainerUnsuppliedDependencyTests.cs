@@ -11,14 +11,14 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
     public abstract class DryMockingContainerUnsuppliedDependencyTestsFor<T>
         where T : IMockFactory, new()
     {
-        private RecordingMockFactory _mockFactory;
+        private MockFactoryRecorder _recorder;
         private DryMockingContainer SUT;
 
         [SetUp]
         public void SetUp()
         {
-            _mockFactory = new RecordingMockFactory(new T());
-            SUT = (DryMockingContainer)new DryContainerFactory().Create(_mockFactory).Resolve<IContainer>();
+            _recorder = new MockFactoryRecorder(new T());
+            SUT = (DryMockingContainer)new DryContainerFactory().Create(_recorder.MockFactory).Resolve<IContainer>();
         }
 
         [Test]
@@ -27,7 +27,7 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
             var result = SUT.Get<IFoo>();
 
             result.ShouldNotBeNull();
-            result.ShouldBeSameAs(_mockFactory.TheMockCreatedFor(typeof(IFoo)));
+            result.ShouldBeSameAs(_recorder.TheMockCreatedFor(typeof(IFoo)));
             SUT.Get<IFoo>().ShouldBeSameAs(result);
         }
 
@@ -116,14 +116,14 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
     public abstract class DryMockingApplicationContainerTestsFor<T>
         where T : IMockFactory, new()
     {
-        private RecordingMockFactory _mockFactory;
+        private MockFactoryRecorder _recorder;
         private DryContainer SUT;
 
         [SetUp]
         public void SetUp()
         {
-            _mockFactory = new RecordingMockFactory(new T());
-            SUT = new DryContainer(new DryContainerFactory().Create(_mockFactory));
+            _recorder = new MockFactoryRecorder(new T());
+            SUT = new DryContainer(new DryContainerFactory().Create(_recorder.MockFactory));
         }
 
         [Test]
@@ -142,7 +142,7 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         {
             var mocks = GetFromThreeTestContainers();
 
-            var made = _mockFactory.MocksCreatedFor(typeof(IFoo));
+            var made = _recorder.MocksCreatedFor(typeof(IFoo));
 
             mocks.ShouldAllBe(mock => mock != null);
             made.Count.ShouldBe(3);
@@ -157,7 +157,8 @@ namespace Specify.IntegrationTests.Containers.AutoMocking
         {
             var first = SUT.Get<IContainer>();
             var second = SUT.Get<IContainer>();
-            var instance = second.Set(new DisposableDependency());
+            var instance = new DisposableDependency();
+            second.Set(instance);
             second.Get<DisposableDependency>().ShouldBeSameAs(instance);
             instance.IsDisposed.ShouldBeFalse();
 

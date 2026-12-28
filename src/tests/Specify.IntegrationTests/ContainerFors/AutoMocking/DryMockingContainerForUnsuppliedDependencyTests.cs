@@ -15,23 +15,24 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
     public abstract class DryMockingContainerForUnsuppliedDependencyTestsFor<T>
         where T : IMockFactory, new()
     {
-        private RecordingMockFactory _mockFactory;
-        private DryMockingContainer SUT;
+        private MockFactoryRecorder _recorder;
+        private IContainer _mockingContainer;
+        private IContainer SUT;
 
         [SetUp]
         public void SetUp()
         {
-            _mockFactory = new RecordingMockFactory(new T());
-            SUT = (DryMockingContainer)new DryContainerFactory().Create(_mockFactory).Resolve<IContainer>();
+            _recorder = new MockFactoryRecorder(new T());
+            _mockingContainer = new DryContainerFactory().Create(_recorder.MockFactory).Resolve<IContainer>();
         }
 
         [Test]
         public void SystemUnderTest_should_be_given_the_interface_already_asked_for()
         {
-            var containerFor = WrapSUT<SubjectWithInterfaceDependency>();
-            var before = containerFor.Get<IFoo>();
+            SUT = new ContainerFor<SubjectWithInterfaceDependency>(_mockingContainer);
+            var before = SUT.Get<IFoo>();
 
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            var dependency = SystemUnderTestOf<SubjectWithInterfaceDependency>().Dependency;
 
             before.ShouldNotBeNull();
             dependency.ShouldBeSameAs(before);
@@ -40,10 +41,10 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_return_the_interface_SystemUnderTest_was_given()
         {
-            var containerFor = WrapSUT<SubjectWithInterfaceDependency>();
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            SUT = new ContainerFor<SubjectWithInterfaceDependency>(_mockingContainer);
+            var dependency = SystemUnderTestOf<SubjectWithInterfaceDependency>().Dependency;
 
-            var after = containerFor.Get<IFoo>();
+            var after = SUT.Get<IFoo>();
 
             after.ShouldNotBeNull();
             after.ShouldBeSameAs(dependency);
@@ -52,10 +53,10 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_return_the_abstract_class_SystemUnderTest_was_given()
         {
-            var containerFor = WrapSUT<SubjectWithAbstractDependency>();
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            SUT = new ContainerFor<SubjectWithAbstractDependency>(_mockingContainer);
+            var dependency = SystemUnderTestOf<SubjectWithAbstractDependency>().Dependency;
 
-            var after = containerFor.Get<AbstractMockableDependency>();
+            var after = SUT.Get<AbstractMockableDependency>();
 
             after.ShouldNotBeNull();
             after.ShouldBeSameAs(dependency);
@@ -64,11 +65,11 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_return_a_new_sealed_class_object_each_time()
         {
-            var containerFor = WrapSUT<SubjectWithSealedDependency>();
-            var first = containerFor.Get<SealedMockableDependency>();
-            _ = containerFor.SystemUnderTest;
+            SUT = new ContainerFor<SubjectWithSealedDependency>(_mockingContainer);
+            var first = SUT.Get<SealedMockableDependency>();
+            _ = SystemUnderTestOf<SubjectWithSealedDependency>();
 
-            var second = containerFor.Get<SealedMockableDependency>();
+            var second = SUT.Get<SealedMockableDependency>();
 
             first.ShouldNotBeNull();
             second.ShouldNotBeNull();
@@ -78,10 +79,10 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_not_return_the_sealed_class_object_SystemUnderTest_is_later_given()
         {
-            var containerFor = WrapSUT<SubjectWithSealedDependency>();
-            var before = containerFor.Get<SealedMockableDependency>();
+            SUT = new ContainerFor<SubjectWithSealedDependency>(_mockingContainer);
+            var before = SUT.Get<SealedMockableDependency>();
 
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            var dependency = SystemUnderTestOf<SubjectWithSealedDependency>().Dependency;
 
             before.ShouldNotBeNull();
             dependency.ShouldNotBeNull();
@@ -91,10 +92,11 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_not_return_the_sealed_class_object_SystemUnderTest_was_given()
         {
-            var containerFor = WrapSUT<SubjectWithSealedDependency>();
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            SUT = new ContainerFor<SubjectWithSealedDependency>(_mockingContainer);
+            _ = SUT.Get<SealedMockableDependency>();
+            var dependency = SystemUnderTestOf<SubjectWithSealedDependency>().Dependency;
 
-            var after = containerFor.Get<SealedMockableDependency>();
+            var after = SUT.Get<SealedMockableDependency>();
 
             after.ShouldNotBeNull();
             dependency.ShouldNotBeNull();
@@ -104,26 +106,26 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_throw_for_Lazy_of_an_unsupplied_interface()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
 
-            ShouldFailToResolve<ContainerException>(() => containerFor.Get<Lazy<IFoo>>());
+            ShouldFailToResolve<ContainerException>(() => SUT.Get<Lazy<IFoo>>());
         }
 
         [Test]
         public void Get_should_throw_for_Func_of_an_unsupplied_interface()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
 
-            ShouldFailToResolve<ContainerException>(() => containerFor.Get<Func<IFoo>>());
+            ShouldFailToResolve<ContainerException>(() => SUT.Get<Func<IFoo>>());
         }
 
         [Test]
         public void Get_should_resolve_Lazy_of_an_interface_already_asked_for()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            var foo = containerFor.Get<IFoo>();
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            var foo = SUT.Get<IFoo>();
 
-            var lazy = containerFor.Get<Lazy<IFoo>>();
+            var lazy = SUT.Get<Lazy<IFoo>>();
 
             foo.ShouldNotBeNull();
             lazy.Value.ShouldBeSameAs(foo);
@@ -132,22 +134,23 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_resolve_Lazy_of_a_registered_interface()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            var foo = containerFor.Set<IFoo>(new SuppliedFoo());
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            var foo = new SuppliedFoo();
+            var returned = SUT.Set<IFoo>(foo);
 
-            var lazy = containerFor.Get<Lazy<IFoo>>();
+            var lazy = SUT.Get<Lazy<IFoo>>();
 
-            foo.ShouldNotBeNull();
+            returned.ShouldBeSameAs(foo);
             lazy.Value.ShouldBeSameAs(foo);
         }
 
         [Test]
         public void Get_should_resolve_Func_of_an_interface_already_asked_for()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            var foo = containerFor.Get<IFoo>();
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            var foo = SUT.Get<IFoo>();
 
-            var factory = containerFor.Get<Func<IFoo>>();
+            var factory = SUT.Get<Func<IFoo>>();
 
             foo.ShouldNotBeNull();
             factory().ShouldBeSameAs(foo);
@@ -156,38 +159,39 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_resolve_Func_of_a_registered_interface()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            var foo = containerFor.Set<IFoo>(new SuppliedFoo());
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            var foo = new SuppliedFoo();
+            var returned = SUT.Set<IFoo>(foo);
 
-            var factory = containerFor.Get<Func<IFoo>>();
+            var factory = SUT.Get<Func<IFoo>>();
 
-            foo.ShouldNotBeNull();
+            returned.ShouldBeSameAs(foo);
             factory().ShouldBeSameAs(foo);
         }
 
         [Test]
         public void SystemUnderTest_should_throw_for_a_Lazy_parameter_of_an_unsupplied_interface()
         {
-            var containerFor = WrapSUT<SubjectWithLazyInterfaceDependency>();
+            SUT = new ContainerFor<SubjectWithLazyInterfaceDependency>(_mockingContainer);
 
-            ShouldFailToResolve<ContainerException>(() => _ = containerFor.SystemUnderTest);
+            ShouldFailToResolve<ContainerException>(() => _ = SystemUnderTestOf<SubjectWithLazyInterfaceDependency>());
         }
 
         [Test]
         public void SystemUnderTest_should_throw_for_a_Func_parameter_of_an_unsupplied_interface()
         {
-            var containerFor = WrapSUT<SubjectWithInterfaceFactoryDependency>();
+            SUT = new ContainerFor<SubjectWithInterfaceFactoryDependency>(_mockingContainer);
 
-            ShouldFailToResolve<ContainerException>(() => _ = containerFor.SystemUnderTest);
+            ShouldFailToResolve<ContainerException>(() => _ = SystemUnderTestOf<SubjectWithInterfaceFactoryDependency>());
         }
 
         [Test]
         public void SystemUnderTest_should_resolve_a_Lazy_parameter_of_an_interface_already_asked_for()
         {
-            var containerFor = WrapSUT<SubjectWithLazyInterfaceDependency>();
-            var foo = containerFor.Get<IFoo>();
+            SUT = new ContainerFor<SubjectWithLazyInterfaceDependency>(_mockingContainer);
+            var foo = SUT.Get<IFoo>();
 
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            var dependency = SystemUnderTestOf<SubjectWithLazyInterfaceDependency>().Dependency;
 
             foo.ShouldNotBeNull();
             dependency.Value.ShouldBeSameAs(foo);
@@ -196,22 +200,23 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void SystemUnderTest_should_resolve_a_Lazy_parameter_of_a_registered_interface()
         {
-            var containerFor = WrapSUT<SubjectWithLazyInterfaceDependency>();
-            var foo = containerFor.Set<IFoo>(new SuppliedFoo());
+            SUT = new ContainerFor<SubjectWithLazyInterfaceDependency>(_mockingContainer);
+            var foo = new SuppliedFoo();
+            var returned = SUT.Set<IFoo>(foo);
 
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            var dependency = SystemUnderTestOf<SubjectWithLazyInterfaceDependency>().Dependency;
 
-            foo.ShouldNotBeNull();
+            returned.ShouldBeSameAs(foo);
             dependency.Value.ShouldBeSameAs(foo);
         }
 
         [Test]
         public void SystemUnderTest_should_resolve_a_Func_parameter_of_an_interface_already_asked_for()
         {
-            var containerFor = WrapSUT<SubjectWithInterfaceFactoryDependency>();
-            var foo = containerFor.Get<IFoo>();
+            SUT = new ContainerFor<SubjectWithInterfaceFactoryDependency>(_mockingContainer);
+            var foo = SUT.Get<IFoo>();
 
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            var dependency = SystemUnderTestOf<SubjectWithInterfaceFactoryDependency>().Dependency;
 
             foo.ShouldNotBeNull();
             dependency().ShouldBeSameAs(foo);
@@ -220,29 +225,30 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void SystemUnderTest_should_resolve_a_Func_parameter_of_a_registered_interface()
         {
-            var containerFor = WrapSUT<SubjectWithInterfaceFactoryDependency>();
-            var foo = containerFor.Set<IFoo>(new SuppliedFoo());
+            SUT = new ContainerFor<SubjectWithInterfaceFactoryDependency>(_mockingContainer);
+            var foo = new SuppliedFoo();
+            var returned = SUT.Set<IFoo>(foo);
 
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            var dependency = SystemUnderTestOf<SubjectWithInterfaceFactoryDependency>().Dependency;
 
-            foo.ShouldNotBeNull();
+            returned.ShouldBeSameAs(foo);
             dependency().ShouldBeSameAs(foo);
         }
 
         [Test]
         public void Get_should_throw_an_invalid_cast_for_IEnumerable_as_a_type_argument()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
 
-            ShouldFailToResolve<InvalidCastException>(() => containerFor.Get<IEnumerable<IFoo>>());
+            ShouldFailToResolve<InvalidCastException>(() => SUT.Get<IEnumerable<IFoo>>());
         }
 
         [Test]
         public void Get_by_type_should_return_an_empty_IEnumerable_of_an_unsupplied_interface()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
 
-            var result = containerFor.Get(typeof(IEnumerable<IFoo>));
+            var result = SUT.Get(typeof(IEnumerable<IFoo>));
 
             result.ShouldBeAssignableTo<IEnumerable<object>>().ShouldBeEmpty();
         }
@@ -250,10 +256,10 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_by_type_should_return_an_IEnumerable_holding_one_array_of_the_mock()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            var foo = containerFor.Get<IFoo>();
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            var foo = SUT.Get<IFoo>();
 
-            var result = containerFor.Get(typeof(IEnumerable<IFoo>));
+            var result = SUT.Get(typeof(IEnumerable<IFoo>));
 
             ShouldBeTheMockFor(foo, typeof(IFoo));
             var element = result.ShouldBeAssignableTo<IEnumerable<object>>().ShouldHaveSingleItem();
@@ -263,34 +269,35 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void SystemUnderTest_should_be_given_an_empty_IEnumerable_when_nothing_is_registered()
         {
-            var containerFor = WrapSUT<ConcreteObjectWithOneInterfaceCollectionConstructor>();
+            SUT = new ContainerFor<ConcreteObjectWithOneInterfaceCollectionConstructor>(_mockingContainer);
 
-            containerFor.SystemUnderTest.Collection.ShouldBeEmpty();
+            SystemUnderTestOf<ConcreteObjectWithOneInterfaceCollectionConstructor>().Collection.ShouldBeEmpty();
         }
 
         [Test]
         public void SystemUnderTest_should_use_the_parameterless_constructor_when_the_greediest_needs_an_int()
         {
-            var containerFor = WrapSUT<ClassWithIntAndParameterlessConstructors>();
+            SUT = new ContainerFor<ClassWithIntAndParameterlessConstructors>(_mockingContainer);
 
-            containerFor.SystemUnderTest.BuiltWithParameterlessConstructor.ShouldBeTrue();
+            SystemUnderTestOf<ClassWithIntAndParameterlessConstructors>().BuiltWithParameterlessConstructor.ShouldBeTrue();
         }
 
         [Test]
         public void SystemUnderTest_should_not_use_a_smaller_constructor_needing_an_unsupplied_interface()
         {
-            var containerFor = WrapSUT<SubjectWithUnsatisfiableGreediestConstructor>();
+            SUT = new ContainerFor<SubjectWithUnsatisfiableGreediestConstructor>(_mockingContainer);
 
-            ShouldFailToResolve<ContainerException>(() => _ = containerFor.SystemUnderTest);
+            ShouldFailToResolve<ContainerException>(() => _ = SystemUnderTestOf<SubjectWithUnsatisfiableGreediestConstructor>());
         }
 
         [Test]
         public void Get_without_a_key_should_return_a_mock_for_a_class_with_only_a_keyed_registration()
         {
-            var containerFor = WrapSUT<SubjectWithInterfaceDependency>();
-            var keyed = containerFor.Set(new MockableDependency(), "named");
+            SUT = new ContainerFor<SubjectWithInterfaceDependency>(_mockingContainer);
+            var keyed = new MockableDependency();
+            SUT.Set(keyed, "named");
 
-            var unkeyed = containerFor.Get<MockableDependency>();
+            var unkeyed = SUT.Get<MockableDependency>();
 
             unkeyed.ShouldNotBeSameAs(keyed);
             ShouldBeTheMockFor(unkeyed, typeof(MockableDependency));
@@ -299,21 +306,23 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_with_a_key_should_return_the_registered_class_after_Get_without_a_key()
         {
-            var containerFor = WrapSUT<SubjectWithInterfaceDependency>();
-            var keyed = containerFor.Set(new MockableDependency(), "named");
+            SUT = new ContainerFor<SubjectWithInterfaceDependency>(_mockingContainer);
+            var keyed = new MockableDependency();
+            SUT.Set(keyed, "named");
 
-            _ = containerFor.Get<MockableDependency>();
+            _ = SUT.Get<MockableDependency>();
 
-            containerFor.Get<MockableDependency>("named").ShouldBeSameAs(keyed);
+            SUT.Get<MockableDependency>("named").ShouldBeSameAs(keyed);
         }
 
         [Test]
         public void SystemUnderTest_should_be_given_a_mock_for_a_class_with_only_a_keyed_registration()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            var keyed = containerFor.Set(new MockableDependency(), "named");
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            var keyed = new MockableDependency();
+            SUT.Set(keyed, "named");
 
-            var dependency = containerFor.SystemUnderTest.Dependency;
+            var dependency = SystemUnderTestOf<SubjectWithClassDependency>().Dependency;
 
             dependency.ShouldNotBeSameAs(keyed);
             ShouldBeTheMockFor(dependency, typeof(MockableDependency));
@@ -322,64 +331,67 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_without_a_key_should_throw_for_a_sealed_class_with_only_a_keyed_registration()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            containerFor.Set(new SealedMockableDependency(), "named");
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            SUT.Set(new SealedMockableDependency(), "named");
 
-            ShouldFailToResolve<ContainerException>(() => containerFor.Get<SealedMockableDependency>());
+            ShouldFailToResolve<ContainerException>(() => SUT.Get<SealedMockableDependency>());
         }
 
         [Test]
         public void Get_with_a_key_should_return_the_registered_class_that_has_an_interface_parameter()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            var keyed = containerFor.Set(new ConcreteWithInterfaceDependency(new SuppliedFoo()), "named");
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            var keyed = new ConcreteWithInterfaceDependency(new SuppliedFoo());
+            SUT.Set(keyed, "named");
+            SUT.GetMultiple<IFoo>().ShouldBeEmpty();
 
-            containerFor.Get<ConcreteWithInterfaceDependency>("named").ShouldBeSameAs(keyed);
+            SUT.Get<ConcreteWithInterfaceDependency>("named").ShouldBeSameAs(keyed);
         }
 
         [Test]
         public void Get_with_a_key_should_register_an_unkeyed_mock_for_an_interface_parameter()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            containerFor.Set(new ConcreteWithInterfaceDependency(new SuppliedFoo()), "named");
-            containerFor.GetMultiple<IFoo>().ShouldBeEmpty();
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            SUT.Set(new ConcreteWithInterfaceDependency(new SuppliedFoo()), "named");
+            SUT.GetMultiple<IFoo>().ShouldBeEmpty();
 
-            _ = containerFor.Get<ConcreteWithInterfaceDependency>("named");
+            _ = SUT.Get<ConcreteWithInterfaceDependency>("named");
 
-            var registered = containerFor.GetMultiple<IFoo>().ShouldHaveSingleItem();
+            var registered = SUT.GetMultiple<IFoo>().ShouldHaveSingleItem();
             ShouldBeTheMockFor(registered, typeof(IFoo));
         }
 
         [Test]
         public void Get_should_return_the_mock_that_a_keyed_Get_registered()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            containerFor.Set(new ConcreteWithInterfaceDependency(new SuppliedFoo()), "named");
-            _ = containerFor.Get<ConcreteWithInterfaceDependency>("named");
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            SUT.Set(new ConcreteWithInterfaceDependency(new SuppliedFoo()), "named");
+            SUT.GetMultiple<IFoo>().ShouldBeEmpty();
+            _ = SUT.Get<ConcreteWithInterfaceDependency>("named");
 
-            var registered = containerFor.GetMultiple<IFoo>().ShouldHaveSingleItem();
+            var registered = SUT.GetMultiple<IFoo>().ShouldHaveSingleItem();
 
             registered.ShouldNotBeNull();
-            containerFor.Get<IFoo>().ShouldBeSameAs(registered);
+            SUT.Get<IFoo>().ShouldBeSameAs(registered);
         }
 
         [Test]
         public void Get_by_type_should_not_hand_a_static_class_to_the_mocking_library()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
 
-            ShouldFailToResolve<ContainerException>(() => containerFor.Get(typeof(StaticDependency)));
-            containerFor.Get<IFoo>();
+            ShouldFailToResolve<ContainerException>(() => SUT.Get(typeof(StaticDependency)));
+            SUT.Get<IFoo>();
 
-            _mockFactory.RequestedTypes.ShouldBe(new[] { typeof(IFoo) });
+            _recorder.RequestedTypes.ShouldBe(new[] { typeof(IFoo) });
         }
 
         [Test]
         public void SystemUnderTest_should_be_given_a_Func_of_a_mocked_object_beside_a_custom_delegate()
         {
-            var containerFor = WrapSUT<SubjectWithFactoryAndCallback>();
+            SUT = new ContainerFor<SubjectWithFactoryAndCallback>(_mockingContainer);
 
-            var produced = containerFor.SystemUnderTest.Factory();
+            var produced = SystemUnderTestOf<SubjectWithFactoryAndCallback>().Factory();
 
             ShouldBeTheMockFor(produced, typeof(object));
             produced.GetType().ShouldNotBe(typeof(object));
@@ -388,10 +400,10 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_return_the_object_the_Func_in_SystemUnderTest_produces()
         {
-            var containerFor = WrapSUT<SubjectWithFactoryAndCallback>();
-            var produced = containerFor.SystemUnderTest.Factory();
+            SUT = new ContainerFor<SubjectWithFactoryAndCallback>(_mockingContainer);
+            var produced = SystemUnderTestOf<SubjectWithFactoryAndCallback>().Factory();
 
-            var result = containerFor.Get<object>();
+            var result = SUT.Get<object>();
 
             produced.ShouldNotBeNull();
             result.ShouldBeSameAs(produced);
@@ -400,17 +412,17 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void SystemUnderTest_should_be_given_null_for_an_optional_custom_delegate()
         {
-            var containerFor = WrapSUT<SubjectWithFactoryAndCallback>();
+            SUT = new ContainerFor<SubjectWithFactoryAndCallback>(_mockingContainer);
 
-            containerFor.SystemUnderTest.Callback.ShouldBeNull();
+            SystemUnderTestOf<SubjectWithFactoryAndCallback>().Callback.ShouldBeNull();
         }
 
         [Test]
         public void SystemUnderTest_should_be_given_the_mocked_object_in_an_IEnumerable_beside_a_custom_delegate()
         {
-            var containerFor = WrapSUT<SubjectWithFactoryItemsAndCallback>();
+            SUT = new ContainerFor<SubjectWithFactoryItemsAndCallback>(_mockingContainer);
 
-            var item = containerFor.SystemUnderTest.Items.ShouldHaveSingleItem();
+            var item = SystemUnderTestOf<SubjectWithFactoryItemsAndCallback>().Items.ShouldHaveSingleItem();
 
             ShouldBeTheMockFor(item, typeof(object));
             item.GetType().ShouldNotBe(typeof(object));
@@ -419,21 +431,21 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void SystemUnderTest_should_be_given_one_object_by_both_its_IEnumerable_and_its_Func()
         {
-            var containerFor = WrapSUT<SubjectWithFactoryItemsAndCallback>();
+            SUT = new ContainerFor<SubjectWithFactoryItemsAndCallback>(_mockingContainer);
 
-            var item = containerFor.SystemUnderTest.Items.ShouldHaveSingleItem();
+            var item = SystemUnderTestOf<SubjectWithFactoryItemsAndCallback>().Items.ShouldHaveSingleItem();
 
             item.ShouldNotBeNull();
-            item.ShouldBeSameAs(containerFor.SystemUnderTest.Factory());
+            item.ShouldBeSameAs(SystemUnderTestOf<SubjectWithFactoryItemsAndCallback>().Factory());
         }
 
         // Right behaviour: a clear error naming the unsupplied string parameter.
         [Test]
         public void SystemUnderTest_should_fail_while_the_constructors_of_string_are_scanned()
         {
-            var containerFor = WrapSUT<NeedsArgs>();
+            SUT = new ContainerFor<NeedsArgs>(_mockingContainer);
 
-            ShouldFailToResolve<ArgumentException>(() => _ = containerFor.SystemUnderTest)
+            ShouldFailToResolve<ArgumentException>(() => _ = SystemUnderTestOf<NeedsArgs>())
                 .Message.ShouldContain("System.SByte*");
         }
 
@@ -441,28 +453,38 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_still_scan_and_fail_for_a_registered_class_with_a_string_parameter()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
-            containerFor.Set(new NeedsArgs("supplied"));
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
+            SUT.Set(new NeedsArgs("supplied"));
 
-            ShouldFailToResolve<ArgumentException>(() => containerFor.Get<NeedsArgs>())
+            ShouldFailToResolve<ArgumentException>(() => SUT.Get<NeedsArgs>())
                 .Message.ShouldContain("System.SByte*");
         }
 
-        protected ContainerFor<TSubject> WrapSUT<TSubject>() where TSubject : class
+        protected void AssignSUT<TSubject>() where TSubject : class
         {
-            return new ContainerFor<TSubject>(SUT);
+            SUT = new ContainerFor<TSubject>(_mockingContainer);
+        }
+
+        protected TDependency GetFromSUT<TDependency>() where TDependency : class
+        {
+            return SUT.Get<TDependency>();
         }
 
         protected void ShouldBeTheMockFor(object actual, Type type)
         {
             actual.ShouldNotBeNull();
-            actual.ShouldBeSameAs(_mockFactory.TheMockCreatedFor(type));
+            actual.ShouldBeSameAs(_recorder.TheMockCreatedFor(type));
         }
 
         protected static TException ShouldFailToResolve<TException>(Action resolve) where TException : Exception
         {
             var exception = Should.Throw<InterfaceResolutionException>(resolve);
             return exception.InnerException.ShouldBeOfType<TException>();
+        }
+
+        private TSubject SystemUnderTestOf<TSubject>() where TSubject : class
+        {
+            return ((ContainerFor<TSubject>)SUT).SystemUnderTest;
         }
     }
 
@@ -473,9 +495,9 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_fail_in_NSubstitute_for_an_abstract_class_needing_a_constructor_argument()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            AssignSUT<SubjectWithClassDependency>();
 
-            ShouldFailToResolve<TargetInvocationException>(() => containerFor.Get<AbstractDependencyWithConstructorArgument>())
+            ShouldFailToResolve<TargetInvocationException>(() => GetFromSUT<AbstractDependencyWithConstructorArgument>())
                 .InnerException.ShouldBeOfType<ArgumentException>();
         }
 
@@ -483,9 +505,9 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_fail_in_NSubstitute_for_a_class_needing_an_unsupplied_string()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            AssignSUT<SubjectWithClassDependency>();
 
-            ShouldFailToResolve<TargetInvocationException>(() => containerFor.Get<NeedsArgs>())
+            ShouldFailToResolve<TargetInvocationException>(() => GetFromSUT<NeedsArgs>())
                 .InnerException.ShouldBeOfType<ArgumentException>();
         }
     }
@@ -497,9 +519,9 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_fail_in_Moq_for_an_abstract_class_needing_a_constructor_argument()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            AssignSUT<SubjectWithClassDependency>();
 
-            ShouldFailToResolve<TargetInvocationException>(() => containerFor.Get<AbstractDependencyWithConstructorArgument>())
+            ShouldFailToResolve<TargetInvocationException>(() => GetFromSUT<AbstractDependencyWithConstructorArgument>())
                 .InnerException.ShouldBeOfType<ArgumentException>();
         }
 
@@ -507,9 +529,9 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_fail_in_Moq_for_a_class_needing_an_unsupplied_string()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            AssignSUT<SubjectWithClassDependency>();
 
-            ShouldFailToResolve<TargetInvocationException>(() => containerFor.Get<NeedsArgs>())
+            ShouldFailToResolve<TargetInvocationException>(() => GetFromSUT<NeedsArgs>())
                 .InnerException.ShouldBeOfType<ArgumentException>();
         }
     }
@@ -521,9 +543,9 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_return_a_FakeItEasy_fake_for_an_abstract_class_needing_a_constructor_argument()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            AssignSUT<SubjectWithClassDependency>();
 
-            var fake = containerFor.Get<AbstractDependencyWithConstructorArgument>();
+            var fake = GetFromSUT<AbstractDependencyWithConstructorArgument>();
 
             ShouldBeTheMockFor(fake, typeof(AbstractDependencyWithConstructorArgument));
         }
@@ -532,9 +554,9 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
         [Test]
         public void Get_should_return_a_FakeItEasy_fake_for_a_class_needing_an_unsupplied_string()
         {
-            var containerFor = WrapSUT<SubjectWithClassDependency>();
+            AssignSUT<SubjectWithClassDependency>();
 
-            var fake = containerFor.Get<NeedsArgs>();
+            var fake = GetFromSUT<NeedsArgs>();
 
             ShouldBeTheMockFor(fake, typeof(NeedsArgs));
         }
@@ -544,45 +566,53 @@ namespace Specify.IntegrationTests.ContainerFors.AutoMocking
     public abstract class DryMockingContainerForConfiguredRegistrationTestsFor<T>
         where T : IMockFactory, new()
     {
-        private DryMockingContainer SUT;
+        private IContainer _mockingContainer;
+        private IContainer SUT;
 
         [SetUp]
         public void SetUp()
         {
             var bootstrapper = new ConfiguredContainerBootstrapper { MockFactory = new T() };
-            SUT = (DryMockingContainer)bootstrapper.BuildContainer().Get<IContainer>();
+            _mockingContainer = bootstrapper.BuildContainer().Get<IContainer>();
         }
 
         [Test]
         public void Get_should_return_the_registered_implementation_of_an_interface_instead_of_a_mock()
         {
-            var containerFor = new ContainerFor<SubjectWithInterfaceDependency>(SUT);
+            SUT = new ContainerFor<SubjectWithInterfaceDependency>(_mockingContainer);
 
-            containerFor.Get<IFoo>().ShouldBeOfType<ConfiguredFoo>();
+            SUT.Get<IFoo>().ShouldBeOfType<ConfiguredFoo>();
         }
 
         [Test]
         public void Get_should_return_the_registered_implementation_of_a_class_instead_of_a_mock()
         {
-            var containerFor = new ContainerFor<SubjectWithInterfaceDependency>(SUT);
+            SUT = new ContainerFor<SubjectWithInterfaceDependency>(_mockingContainer);
 
-            containerFor.Get<MockableDependency>().ShouldBeOfType<ConfiguredMockableDependency>();
+            _ = SUT.Get<IFoo>();
+
+            SUT.Get<MockableDependency>().ShouldBeOfType<ConfiguredMockableDependency>();
         }
 
         [Test]
         public void SystemUnderTest_should_be_given_the_registered_implementation_of_an_interface()
         {
-            var containerFor = new ContainerFor<SubjectWithInterfaceDependency>(SUT);
+            SUT = new ContainerFor<SubjectWithInterfaceDependency>(_mockingContainer);
 
-            containerFor.SystemUnderTest.Dependency.ShouldBeOfType<ConfiguredFoo>();
+            SystemUnderTestOf<SubjectWithInterfaceDependency>().Dependency.ShouldBeOfType<ConfiguredFoo>();
         }
 
         [Test]
         public void SystemUnderTest_should_be_given_the_registered_implementation_of_a_class()
         {
-            var containerFor = new ContainerFor<SubjectWithClassDependency>(SUT);
+            SUT = new ContainerFor<SubjectWithClassDependency>(_mockingContainer);
 
-            containerFor.SystemUnderTest.Dependency.ShouldBeOfType<ConfiguredMockableDependency>();
+            SystemUnderTestOf<SubjectWithClassDependency>().Dependency.ShouldBeOfType<ConfiguredMockableDependency>();
+        }
+
+        private TSubject SystemUnderTestOf<TSubject>() where TSubject : class
+        {
+            return ((ContainerFor<TSubject>)SUT).SystemUnderTest;
         }
     }
 
