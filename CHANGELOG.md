@@ -34,6 +34,7 @@ _Planned for release as 4.0.0._
 - An auto-mocked dependency returned by `The<T>()` is now the same object whether it is requested before or after the subject is created.
 - An unkeyed request for a type that has only keyed registrations now gets an auto-mock instead of failing to resolve.
 - Sealed classes that need each other, or a sealed class that needs itself, no longer end the test run with a stack overflow; the container reports the error.
+- Disposing a scenario's container no longer disposes application-wide singletons or another scenario's objects. The exception is an instance registered on the application container through a singleton delegate: it is still disposed when the first of the scenarios that resolved it is disposed, unless the application container resolved it before the scenario's container was created. Registering it with DryIoc's `RegisterInstance` avoids that.
 
 ### Removed
 
