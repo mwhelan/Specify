@@ -5,10 +5,6 @@ using Specify.Mocks;
 
 namespace Specify.Tests.Stubs
 {
-    /// <summary>
-    /// Passes every request to a real mock factory and remembers what it asked for and what came back,
-    /// so that a test can show an object is a mock the factory made.
-    /// </summary>
     public class RecordingMockFactory : IMockFactory
     {
         private readonly IMockFactory _inner;

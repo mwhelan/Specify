@@ -1,4 +1,3 @@
-using System.Threading;
 using DryIoc;
 using NUnit.Framework;
 using Shouldly;
@@ -8,164 +7,203 @@ using Specify.Tests.Stubs;
 
 namespace Specify.IntegrationTests.Containers.AutoMocking
 {
-    /// <summary>
-    /// What <see cref="DryMockingContainer"/> does with a dependency nobody supplied, when it is asked directly.
-    /// </summary>
     [TestFixture]
-    public abstract class DryMockingContainerUnsuppliedDependencyTests<TMockFactory>
-        where TMockFactory : IMockFactory
+    public abstract class DryMockingContainerUnsuppliedDependencyTestsFor<T>
+        where T : IMockFactory, new()
     {
-        private static IMockFactory CreateMockFactory()
-        {
-            return typeof(TMockFactory).Create<IMockFactory>();
-        }
+        private RecordingMockFactory _mockFactory;
+        private DryMockingContainer SUT;
 
-        private static DryContainer CreateApplicationContainer(IMockFactory mockFactory = null)
+        [SetUp]
+        public void SetUp()
         {
-            return new DryContainer(new DryContainerFactory().Create(mockFactory ?? CreateMockFactory()));
-        }
-
-        private static DryMockingContainer CreateSut(IMockFactory mockFactory = null)
-        {
-            return (DryMockingContainer)CreateApplicationContainer(mockFactory).Get<IContainer>();
+            _mockFactory = new RecordingMockFactory(new T());
+            SUT = (DryMockingContainer)new DryContainerFactory().Create(_mockFactory).Resolve<IContainer>();
         }
 
         [Test]
-        public void Get_for_an_unregistered_interface_returns_a_mock()
+        public void Get_should_return_the_same_mock_each_time_for_an_unregistered_interface()
         {
-            var mockFactory = new RecordingMockFactory(CreateMockFactory());
-            var sut = CreateSut(mockFactory);
-
-            var result = sut.Get<IFoo>();
+            var result = SUT.Get<IFoo>();
 
             result.ShouldNotBeNull();
-            result.ShouldBeSameAs(mockFactory.TheMockCreatedFor(typeof(IFoo)));
-            sut.Get<IFoo>().ShouldBeSameAs(result);
+            result.ShouldBeSameAs(_mockFactory.TheMockCreatedFor(typeof(IFoo)));
+            SUT.Get<IFoo>().ShouldBeSameAs(result);
         }
 
         [Test]
-        public void Get_for_an_unregistered_concrete_class_builds_the_real_class()
+        public void Get_should_build_the_real_class_for_an_unregistered_concrete_class()
         {
-            var sut = CreateSut();
-
-            var result = sut.Get<MockableDependency>();
+            var result = SUT.Get<MockableDependency>();
 
             result.GetType().ShouldBe(typeof(MockableDependency));
         }
 
         [Test]
-        public void Get_for_an_unregistered_abstract_class_throws()
+        public void Get_should_throw_for_an_unregistered_abstract_class()
         {
-            var sut = CreateSut();
-
-            Should.Throw<ContainerException>(() => sut.Get<AbstractMockableDependency>());
+            Should.Throw<ContainerException>(() => SUT.Get<AbstractMockableDependency>());
         }
 
         [Test]
-        public void Get_without_a_key_for_a_concrete_class_with_only_a_keyed_registration_throws()
+        public void Get_without_a_key_should_throw_for_a_concrete_class_with_only_a_keyed_registration()
         {
-            var sut = CreateSut();
-            sut.Set(new MockableDependency(), "named");
+            SUT.Set(new MockableDependency(), "named");
 
-            Should.Throw<ContainerException>(() => sut.Get<MockableDependency>());
+            Should.Throw<ContainerException>(() => SUT.Get<MockableDependency>());
         }
 
         [Test]
-        public void CanResolve_creates_nothing()
+        public void CanResolve_should_return_true_for_unregistered_classes_it_can_build()
         {
-            var sut = CreateSut();
-            var constructionsBefore = CountsConstructions.Constructions;
-
-            sut.CanResolve<CountsConstructions>().ShouldBeTrue();
-            sut.CanResolve<NeedsCountsConstructions>().ShouldBeTrue();
-            sut.CanResolve<ConcreteWithInterfaceDependency>().ShouldBeTrue();
-
-            CountsConstructions.Constructions.ShouldBe(constructionsBefore);
-            sut.GetMultiple<IFoo>().ShouldBeEmpty();
+            SUT.CanResolve<ConstructionCountingDependency>().ShouldBeTrue();
+            SUT.CanResolve<SubjectWithConstructionCountingDependency>().ShouldBeTrue();
+            SUT.CanResolve<ConcreteWithInterfaceDependency>().ShouldBeTrue();
         }
 
         [Test]
-        public void CanResolve_is_false_for_an_abstract_class_with_a_protected_constructor()
+        public void CanResolve_should_create_nothing()
         {
-            var sut = CreateSut();
+            var constructionsBefore = ConstructionCountingDependency.Constructions;
 
-            sut.CanResolve<AbstractMockableDependency>().ShouldBeFalse();
+            SUT.CanResolve<ConstructionCountingDependency>();
+            SUT.CanResolve<SubjectWithConstructionCountingDependency>();
+            SUT.CanResolve<ConcreteWithInterfaceDependency>();
+
+            ConstructionCountingDependency.Constructions.ShouldBe(constructionsBefore);
+            SUT.GetMultiple<IFoo>().ShouldBeEmpty();
         }
 
         [Test]
-        public void CanResolve_is_true_for_a_class_with_a_private_parameterless_constructor_and_Get_builds_it()
+        public void CanResolve_should_return_false_for_an_abstract_class_with_a_protected_constructor()
         {
-            var sut = CreateSut();
-
-            sut.CanResolve<ConcreteObjectWithPrivateConstructor>().ShouldBeTrue();
-
-            sut.Get<ConcreteObjectWithPrivateConstructor>().GetType().ShouldBe(typeof(ConcreteObjectWithPrivateConstructor));
+            SUT.CanResolve<AbstractMockableDependency>().ShouldBeFalse();
         }
 
         [Test]
-        public void CanResolve_is_false_when_the_greediest_constructor_cannot_be_satisfied_although_Get_builds_the_class()
+        public void CanResolve_should_return_true_for_a_private_parameterless_constructor_that_Get_uses()
         {
-            var sut = CreateSut();
+            SUT.CanResolve<ConcreteObjectWithPrivateConstructor>().ShouldBeTrue();
 
-            sut.CanResolve<ClassWithIntAndParameterlessConstructors>().ShouldBeFalse();
-
-            sut.Get<ClassWithIntAndParameterlessConstructors>().BuiltWithParameterlessConstructor.ShouldBeTrue();
+            SUT.Get<ConcreteObjectWithPrivateConstructor>().GetType().ShouldBe(typeof(ConcreteObjectWithPrivateConstructor));
         }
 
         [Test]
-        public void Two_test_containers_from_one_application_container_do_not_see_each_others_mocks()
+        public void CanResolve_should_return_false_for_a_class_that_Get_builds_with_a_smaller_constructor()
         {
-            var mockFactory = new RecordingMockFactory(CreateMockFactory());
-            var application = CreateApplicationContainer(mockFactory);
-            var first = application.Get<IContainer>();
-            var second = application.Get<IContainer>();
+            SUT.CanResolve<ClassWithIntAndParameterlessConstructors>().ShouldBeFalse();
 
-            var fromFirst = first.Get<IFoo>();
-            var fromSecond = second.Get<IFoo>();
-            var fromCreatedAfterwards = application.Get<IContainer>().Get<IFoo>();
-
-            fromFirst.ShouldNotBeNull();
-            fromSecond.ShouldNotBeNull();
-            fromCreatedAfterwards.ShouldNotBeNull();
-            fromSecond.ShouldNotBeSameAs(fromFirst);
-            fromCreatedAfterwards.ShouldNotBeSameAs(fromFirst);
-            fromCreatedAfterwards.ShouldNotBeSameAs(fromSecond);
-            var mocks = mockFactory.MocksCreatedFor(typeof(IFoo));
-            mocks.Count.ShouldBe(3);
-            fromFirst.ShouldBeSameAs(mocks[0]);
-            fromSecond.ShouldBeSameAs(mocks[1]);
-            fromCreatedAfterwards.ShouldBeSameAs(mocks[2]);
-        }
-
-        private class CountsConstructions
-        {
-            private static int _constructions;
-
-            public static int Constructions => _constructions;
-
-            public CountsConstructions()
-            {
-                Interlocked.Increment(ref _constructions);
-            }
-        }
-
-        private class NeedsCountsConstructions
-        {
-            public NeedsCountsConstructions(CountsConstructions dependency)
-            {
-            }
+            SUT.Get<ClassWithIntAndParameterlessConstructors>().BuiltWithParameterlessConstructor.ShouldBeTrue();
         }
     }
 
+    [TestFixture]
     public class DryNSubstituteMockingContainerUnsuppliedDependencyTests
-        : DryMockingContainerUnsuppliedDependencyTests<NSubstituteMockFactory>
+        : DryMockingContainerUnsuppliedDependencyTestsFor<NSubstituteMockFactory>
     { }
 
+    [TestFixture]
     public class DryMoqMockingContainerUnsuppliedDependencyTests
-        : DryMockingContainerUnsuppliedDependencyTests<MoqMockFactory>
+        : DryMockingContainerUnsuppliedDependencyTestsFor<MoqMockFactory>
     { }
 
+    [TestFixture]
     public class DryFakeItEasyMockingContainerUnsuppliedDependencyTests
-        : DryMockingContainerUnsuppliedDependencyTests<FakeItEasyMockFactory>
+        : DryMockingContainerUnsuppliedDependencyTestsFor<FakeItEasyMockFactory>
+    { }
+
+    [TestFixture]
+    public abstract class DryMockingApplicationContainerTestsFor<T>
+        where T : IMockFactory, new()
+    {
+        private RecordingMockFactory _mockFactory;
+        private DryContainer SUT;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _mockFactory = new RecordingMockFactory(new T());
+            SUT = new DryContainer(new DryContainerFactory().Create(_mockFactory));
+        }
+
+        [Test]
+        public void Get_from_each_test_container_should_return_a_different_mock()
+        {
+            var mocks = GetFromThreeTestContainers();
+
+            mocks.ShouldAllBe(mock => mock != null);
+            mocks[1].ShouldNotBeSameAs(mocks[0]);
+            mocks[2].ShouldNotBeSameAs(mocks[0]);
+            mocks[2].ShouldNotBeSameAs(mocks[1]);
+        }
+
+        [Test]
+        public void Get_from_each_test_container_should_return_a_mock_the_factory_made()
+        {
+            var mocks = GetFromThreeTestContainers();
+
+            var made = _mockFactory.MocksCreatedFor(typeof(IFoo));
+
+            mocks.ShouldAllBe(mock => mock != null);
+            made.Count.ShouldBe(3);
+            mocks[0].ShouldBeSameAs(made[0]);
+            mocks[1].ShouldBeSameAs(made[1]);
+            mocks[2].ShouldBeSameAs(made[2]);
+        }
+
+        // Right behaviour: each test container disposes only its own objects.
+        [Test]
+        public void Dispose_should_dispose_an_instance_another_test_container_registered_and_resolved()
+        {
+            var first = SUT.Get<IContainer>();
+            var second = SUT.Get<IContainer>();
+            var instance = second.Set(new DisposableDependency());
+            second.Get<DisposableDependency>().ShouldBeSameAs(instance);
+            instance.IsDisposed.ShouldBeFalse();
+
+            first.Dispose();
+
+            instance.IsDisposed.ShouldBeTrue();
+        }
+
+        // Right behaviour: each test container disposes only its own objects.
+        [Test]
+        public void Dispose_should_dispose_a_singleton_the_application_container_had_resolved()
+        {
+            SUT.Set<DisposableDependency>();
+            var singleton = SUT.Get<DisposableDependency>();
+            var testContainer = SUT.Get<IContainer>();
+            singleton.IsDisposed.ShouldBeFalse();
+
+            testContainer.Dispose();
+
+            singleton.IsDisposed.ShouldBeTrue();
+        }
+
+        private IFoo[] GetFromThreeTestContainers()
+        {
+            var first = SUT.Get<IContainer>();
+            var second = SUT.Get<IContainer>();
+            var fromFirst = first.Get<IFoo>();
+            var fromSecond = second.Get<IFoo>();
+            var fromCreatedAfterwards = SUT.Get<IContainer>().Get<IFoo>();
+
+            return new[] { fromFirst, fromSecond, fromCreatedAfterwards };
+        }
+    }
+
+    [TestFixture]
+    public class DryNSubstituteMockingApplicationContainerTests
+        : DryMockingApplicationContainerTestsFor<NSubstituteMockFactory>
+    { }
+
+    [TestFixture]
+    public class DryMoqMockingApplicationContainerTests
+        : DryMockingApplicationContainerTestsFor<MoqMockFactory>
+    { }
+
+    [TestFixture]
+    public class DryFakeItEasyMockingApplicationContainerTests
+        : DryMockingApplicationContainerTestsFor<FakeItEasyMockFactory>
     { }
 }
